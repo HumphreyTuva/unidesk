@@ -226,3 +226,7 @@ Different schools code the same unit differently (SMA300 and SMA310). A paper ca
 
 ### Free database hours (Neon)
 Neon's free plan gives 100 compute hours a month and the database sleeps after a few minutes with no queries. The reminder check used to query it every minute, which kept it awake all day and used the hours up. It now keeps schedules in memory, reloads them at most once an hour (or after a change), and does nothing between 22:00 and 05:00. The health check never touches the database. Keep UptimeRobot on `/api/v1/health` only.
+
+## Assistant answers appear as they are written
+
+The chat uses `POST /api/v1/ai/stream` (one JSON object per line). The student sees words arrive straight away instead of waiting for the whole answer. If that route cannot be reached, the chat quietly uses the old `POST /api/v1/ai/ask`. To make answers faster still, set `AI_THINKING_LEVEL=low` on the API service and test a few known questions first.

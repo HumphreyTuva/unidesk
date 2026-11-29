@@ -102,20 +102,24 @@ export class AiService {
     throw lastError;
   }
 
+  private geminiBody(system: string, turns: Turn[]) {
+    return JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.content }] })),
+      generationConfig: {
+        maxOutputTokens: 2000, temperature: 0.3,
+        // Optional: set AI_THINKING_LEVEL=low (or minimal) on Render to make newer models answer faster.
+        ...(process.env.AI_THINKING_LEVEL?.trim() ? { thinkingConfig: { thinkingLevel: process.env.AI_THINKING_LEVEL.trim() } } : {}),
+      },
+    });
+  }
+
   private async geminiOnce(model: string, system: string, turns: Turn[], timeoutMs: number): Promise<string> {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       // The key goes in a header, never in the address, so it cannot end up in logs.
       headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY!.trim(), 'content-type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.content }] })),
-        generationConfig: {
-          maxOutputTokens: 2000, temperature: 0.3,
-          // Optional: set AI_THINKING_LEVEL=low (or minimal) on Render to make newer models answer faster.
-          ...(process.env.AI_THINKING_LEVEL?.trim() ? { thinkingConfig: { thinkingLevel: process.env.AI_THINKING_LEVEL.trim() } } : {}),
-        },
-      }),
+      body: this.geminiBody(system, turns),
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
@@ -124,6 +128,54 @@ export class AiService {
     }
     const data: any = await res.json().catch(() => null);
     return (data?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p?.text ?? '').join('').trim();
+  }
+
+  // Same call, but the answer arrives in pieces and each piece is handed to `onChunk` as soon as it comes.
+  // `firstMs` is how long we wait for the first piece before giving up on this model.
+  private async geminiStream(model: string, system: string, turns: Turn[], onChunk: (t: string) => void, firstMs: number, signal?: AbortSignal): Promise<void> {
+    const ctrl = new AbortController();
+    const abort = () => ctrl.abort();
+    signal?.addEventListener('abort', abort);
+    let timer = setTimeout(abort, firstMs);
+    let got = false;
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY!.trim(), 'content-type': 'application/json' },
+        body: this.geminiBody(system, turns),
+        signal: ctrl.signal,
+      });
+      if (!res.ok || !res.body) {
+        this.log.error(`Gemini API returned ${res.status} for model "${model}": ${(await res.text().catch(() => '')).slice(0, 300)}`);
+        throw Object.assign(new Error('provider'), { status: res.status });
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i: number;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim();
+          buf = buf.slice(i + 1);
+          if (!line.startsWith('data:')) continue;
+          let d: any;
+          try { d = JSON.parse(line.slice(5).trim()); } catch { continue; }
+          const t = (d?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p?.text ?? '').join('');
+          if (!t) continue;
+          if (!got) { got = true; clearTimeout(timer); timer = setTimeout(abort, 60_000); } // once it is talking, allow up to a minute in total
+          onChunk(t);
+        }
+      }
+    } catch (e: any) {
+      e.partial = got; // an answer that has already started cannot be restarted with another model
+      throw e;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
   }
 
   private async callClaude(system: string, turns: Turn[]): Promise<string> {
@@ -138,12 +190,18 @@ export class AiService {
     return Array.isArray(data?.content) ? data.content.filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n').trim() : '';
   }
 
-  async ask(userId: string, raw: unknown, conversationId?: string) {
+  // Everything that can be refused (no key, bad input, daily limit) happens here, before any answer is started.
+  async prepare(userId: string, raw: unknown) {
     const provider = this.provider();
     if (!provider) throw new ServiceUnavailableException('The assistant is not switched on yet. Support chat can help meanwhile.');
     const turns = this.parse(raw);
     this.take(userId);
     const system = SYSTEM + (await this.venueFacts(turns[turns.length - 1].content));
+    return { provider, turns, system };
+  }
+
+  async ask(userId: string, raw: unknown, conversationId?: string) {
+    const { provider, turns, system } = await this.prepare(userId, raw);
 
     let reply = '';
     try {
@@ -155,6 +213,43 @@ export class AiService {
     }
     if (!reply) throw new ServiceUnavailableException('No answer came back. Please try again.');
     return { reply, conversationId: await this.save(userId, conversationId, turns[turns.length - 1].content, reply) };
+  }
+
+  // Same as ask(), but the answer is passed on piece by piece so the student sees it being written.
+  async askStream(userId: string, p: { provider: 'gemini' | 'anthropic'; turns: Turn[]; system: string }, conversationId: string | undefined, onChunk: (t: string) => void, signal?: AbortSignal) {
+    let reply = '';
+    const push = (t: string) => { reply += t; onChunk(t); };
+    const fail = () => new ServiceUnavailableException('The assistant is unavailable right now. Please try again, or use Support chat.');
+    try {
+      if (p.provider === 'gemini') {
+        const main = (process.env.AI_MODEL || 'gemini-3.8-flash').trim();
+        const fallback = (process.env.AI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite').trim();
+        const models = fallback && fallback !== main ? [main, fallback] : [main];
+        let lastError: any = new Error('provider');
+        let ok = false;
+        for (let i = 0; i < models.length && !ok; i++) {
+          try {
+            await this.geminiStream(models[i], p.system, p.turns, push, i === 0 && models.length > 1 ? 20_000 : 30_000, signal);
+            ok = true;
+          } catch (e: any) {
+            lastError = e;
+            const retryable = e?.name === 'TimeoutError' || e?.name === 'AbortError' || [429, 500, 502, 503, 504].includes(e?.status);
+            if (e?.partial || signal?.aborted || !retryable || i === models.length - 1) break;
+            this.log.warn(`Gemini model "${models[i]}" failed (${e?.status ?? e?.name}); trying "${models[i + 1]}".`);
+          }
+        }
+        if (!ok) throw lastError;
+      } else {
+        push(await this.callClaude(p.system, p.turns)); // Claude is answered in one piece
+      }
+    } catch (e: any) {
+      if (signal?.aborted) return { conversationId: null as string | null }; // the student left; nothing to send
+      if (e?.message !== 'provider') this.log.error(`AI call failed: ${e?.name ?? 'Error'}: ${String(e?.message ?? e).slice(0, 200)}`);
+      throw fail();
+    }
+    reply = reply.trim();
+    if (!reply) throw new ServiceUnavailableException('No answer came back. Please try again.');
+    return { conversationId: await this.save(userId, conversationId, p.turns[p.turns.length - 1].content, reply) };
   }
 
   // Keeps the question and the answer so the student can read them again and the team can see what students ask.

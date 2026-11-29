@@ -32,17 +32,57 @@ export default function AiChat() {
     if (!window.confirm('Delete this chat? It cannot be brought back.')) return;
     try { await api(`/ai/conversations/${id}`, 'DELETE'); setSaved(l => (l ?? []).filter(c => c.id !== id)); if (cid === id) newChat(); } catch (e: any) { setError(e.message); }
   };
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [turns.length, busy]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [turns.length, busy, turns[turns.length - 1]?.content.length]);
+
+  // The answer is shown as it is written. If the streaming route cannot be reached at all, the normal one-piece route is used instead.
+  const streamAnswer = async (next: Turn[], onText: (t: string) => void): Promise<string | null> => {
+    const res = await fetch('/api/v1/ai/stream', {
+      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: next, conversationId: cid ?? undefined }),
+    });
+    if (res.status === 404 || res.status === 405) throw Object.assign(new Error('no-stream'), { fallback: true });
+    if (!res.ok || !res.body) {
+      const data = await res.json().catch(() => ({}));
+      const msg = Array.isArray(data.message) ? data.message[0] : data.message;
+      throw new Error(msg || 'Something went wrong. Please try again.');
+    }
+    const reader = res.body.getReader(); const dec = new TextDecoder();
+    let buf = '', acc = '', id: string | null = null;
+    const line = (l: string) => {
+      if (!l.trim()) return;
+      let m: any; try { m = JSON.parse(l); } catch { return; }
+      if (typeof m.d === 'string') { acc += m.d; onText(acc); }
+      else if (m.error) throw Object.assign(new Error(m.error), { streamed: true });
+      else if (m.done) id = m.conversationId ?? null;
+    };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i: number;
+      while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    }
+    line(buf);
+    return id;
+  };
 
   const ask = async (q: string) => {
     const content = q.trim();
     if (!content || busy) return;
     const next: Turn[] = [...turns, { role: 'user', content }];
     setTurns(next); setText(''); setBusy(true); setError('');
+    let started = false;
     try {
-      const r = await api<{ reply: string; conversationId?: string | null }>('/ai/ask', 'POST', { messages: next, conversationId: cid ?? undefined });
-      setTurns([...next, { role: 'assistant', content: r.reply }]);
-      if (r.conversationId) setCid(r.conversationId);
+      try {
+        const id = await streamAnswer(next, t => { started = true; setTurns([...next, { role: 'assistant', content: t }]); });
+        if (id) setCid(id);
+      } catch (e: any) {
+        // Only when nothing has been shown yet and the streaming route itself was unreachable do we ask the old way.
+        if (started || e?.streamed || (!e?.fallback && !(e instanceof TypeError))) throw e;
+        const r = await api<{ reply: string; conversationId?: string | null }>('/ai/ask', 'POST', { messages: next, conversationId: cid ?? undefined });
+        setTurns([...next, { role: 'assistant', content: r.reply }]);
+        if (r.conversationId) setCid(r.conversationId);
+      }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
 
@@ -92,7 +132,7 @@ export default function AiChat() {
           {turns.map((t, i) => (
             <li key={i} className={`max-w-[86%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-[15px] leading-snug ${t.role === 'user' ? 'self-end bg-brand text-white' : 'self-start border-[1.5px] border-line bg-card text-ink'}`}>{t.content}</li>
           ))}
-          {busy && <li className="self-start rounded-2xl border-[1.5px] border-line bg-card px-3.5 py-3 text-brand-ink" aria-label="Thinking"><Loader2 size={18} className="animate-spin" aria-hidden /></li>}
+          {busy && turns[turns.length - 1]?.role !== 'assistant' && <li className="self-start rounded-2xl border-[1.5px] border-line bg-card px-3.5 py-3 text-brand-ink" aria-label="Thinking"><Loader2 size={18} className="animate-spin" aria-hidden /></li>}
         </ul>
         <div ref={end} />
       </div>
