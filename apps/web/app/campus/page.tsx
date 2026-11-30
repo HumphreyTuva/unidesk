@@ -13,7 +13,6 @@ type Tab = 'clubs' | 'market';
 const field = 'h-[50px] w-full rounded-2xl border-[1.5px] border-edge bg-field px-4 text-[15px] text-ink placeholder:text-faint';
 
 export default function Campus() {
-  const confirm = useConfirm();
   const [tab, setTab] = useState<Tab>('clubs');
   return (
     <main className="wide px-5 pt-[calc(24px+env(safe-area-inset-top))] pb-8">
@@ -29,6 +28,7 @@ export default function Campus() {
 }
 
 function Clubs() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const toast = useToast();
   const [list, setList] = useState<Club[] | null>(null);
