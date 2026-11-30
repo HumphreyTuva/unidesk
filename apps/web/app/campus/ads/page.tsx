@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 
@@ -18,6 +19,7 @@ const LABEL: Record<Mine['status'], [string, string]> = {
 const PHONE_KEY = 'unidesk_phone';
 
 export default function MyAds() {
+  const confirm = useConfirm();
   const { user, ready } = useAuth();
   const router = useRouter();
   const toast = useToast();
@@ -58,7 +60,7 @@ export default function MyAds() {
     } catch (e: any) { setError(e.message); }
   };
   const remove = async (m: Mine) => {
-    if (!window.confirm(`Remove “${m.title}”?`)) return;
+    if (!(await confirm({ title: `Remove “${m.title}”?`, body: 'Your ad will be taken down.', label: 'Remove ad' }))) return;
     try { await api(`/campus/market/${m.id}`, 'DELETE'); load(); } catch (e: any) { setError(e.message); }
   };
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Ban, Loader2, RotateCcw, Search } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useAuth } from '@/lib/auth';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 
@@ -16,6 +17,7 @@ const PAGE = 30;
 const fmt = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' });
 
 export default function Users() {
+  const confirm = useConfirm();
   const ok = useRequireAdmin(['ADMIN']);
   const { user: me } = useAuth();
   const [sum, setSum] = useState<Summary | null>(null);
@@ -46,14 +48,14 @@ export default function Users() {
   const act = async (fn: () => Promise<unknown>) => {
     try { await fn(); await load(0, true); api<Summary>('/admin/users/summary').then(setSum).catch(() => {}); } catch (e: any) { setError(e.message); }
   };
-  const setRole = (r: Row, role: Role) => {
+  const setRole = async (r: Row, role: Role) => {
     if (role === r.role) return;
-    if (!window.confirm(`Change ${r.email || r.username || 'this account'} to ${role}?`)) return;
+    if (!(await confirm({ title: `Change to ${role}?`, body: `${r.email || r.username || 'This account'} will become ${role}.`, label: 'Change role', keep: 'Cancel', danger: false }))) return;
     act(() => api(`/admin/users/${r.id}/role`, 'PUT', { role }));
   };
-  const toggleBlock = (r: Row) => {
+  const toggleBlock = async (r: Row) => {
     const label = r.email || r.username || 'this account';
-    if (!window.confirm(r.blocked ? `Let ${label} sign in again?` : `Block ${label}? They will be signed out and cannot sign in. Nothing is deleted.`)) return;
+    if (!(await confirm(r.blocked ? { title: 'Let them sign in again?', body: `${label} will be able to sign in.`, label: 'Unblock', keep: 'Cancel', danger: false } : { title: 'Block this account?', body: `${label} will be signed out and cannot sign in. Nothing is deleted.`, label: 'Block', keep: 'Cancel' }))) return;
     act(() => api(`/admin/users/${r.id}/${r.blocked ? 'unblock' : 'block'}`, 'POST'));
   };
 

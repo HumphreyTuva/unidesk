@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, Loader2, Trash2, X } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 import { useToast } from '@/lib/toast';
 
@@ -11,6 +12,7 @@ type Listing = { id: string; title: string; description: string | null; price: n
 type Tab = 'ads' | 'clubs';
 
 export default function AdminCampus() {
+  const confirm = useConfirm();
   const ok = useRequireAdmin();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('ads');
@@ -70,7 +72,7 @@ export default function AdminCampus() {
               {c.description && <p className="mt-2 text-[14px]">{c.description}</p>}
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => act(() => api(`/admin/campus/clubs/${c.id}`, 'PUT', { approved: !c.approved }))} className={`h-11 flex-1 rounded-xl font-bold ${c.approved ? 'border-[1.5px] border-edge' : 'bg-brand text-white'}`}>{c.approved ? 'Hide' : 'Approve'}</button>
-                <button type="button" aria-label={`Delete ${c.name}`} onClick={() => window.confirm(`Delete ${c.name}? Members are removed too.`) && act(() => api(`/admin/campus/clubs/${c.id}`, 'DELETE'))} className="flex h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-edge text-muted"><Trash2 size={18} aria-hidden /></button>
+                <button type="button" aria-label={`Delete ${c.name}`} onClick={async () => { if (await confirm({ title: `Delete ${c.name}?`, body: 'Its members are removed too.', label: 'Delete club' })) act(() => api(`/admin/campus/clubs/${c.id}`, 'DELETE')); }} className="flex h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-edge text-muted"><Trash2 size={18} aria-hidden /></button>
               </div>
             </li>
           ))}

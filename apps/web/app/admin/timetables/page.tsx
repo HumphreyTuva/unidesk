@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, Loader2, Trash2, Upload } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 import { useToast } from '@/lib/toast';
 
@@ -11,6 +12,7 @@ type Source = { id: string; kind: 'CLASS' | 'EXAM'; label: string; published: bo
 const field = 'h-[50px] w-full rounded-2xl border-[1.5px] border-edge bg-field px-4 text-[15px] text-ink placeholder:text-faint';
 
 export default function AdminTimetables() {
+  const confirm = useConfirm();
   const ok = useRequireAdmin();
   const toast = useToast();
   const [list, setList] = useState<Source[] | null>(null);
@@ -34,8 +36,8 @@ export default function AdminTimetables() {
       toast.ok('Uploaded. Check the report, then publish.'); setLabel(''); setFile(null); (document.getElementById('tf') as HTMLInputElement).value = ''; load();
     } catch (err: any) { setError(err.message); } finally { setBusy(false); }
   };
-  const act = async (path: string, method = 'POST', confirm?: string) => {
-    if (confirm && !window.confirm(confirm)) return;
+  const act = async (path: string, method = 'POST', sure?: string) => {
+    if (sure && !(await confirm(path.endsWith('/unpublish') ? { title: 'Hide this timetable?', body: sure, label: 'Hide it', keep: 'Cancel', danger: false } : path.endsWith('/publish') ? { title: 'Publish this timetable?', body: sure, label: 'Publish', keep: 'Cancel', danger: false } : { title: 'Delete this timetable?', body: sure, label: 'Delete', keep: 'Cancel' }))) return;
     setError('');
     try { await api(path, method); toast.ok(path.endsWith('/publish') ? 'Published: students can see it now' : path.endsWith('/unpublish') ? 'Hidden from students' : 'Deleted'); load(); } catch (err: any) { setError(err.message); }
   };

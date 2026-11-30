@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Upload, X } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 
 type Sort = 'most' | 'newest' | 'oldest';
@@ -21,6 +22,7 @@ function uploadHref(g: Group) {
 }
 
 export default function Requests() {
+  const confirm = useConfirm();
   const ok = useRequireAdmin(['ADMIN', 'SUPPORT']);
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [error, setError] = useState('');
@@ -43,7 +45,7 @@ export default function Requests() {
       : b.count - a.count || +new Date(b.latest) - +new Date(a.latest));
 
   const dismiss = async (unitCode: string) => {
-    if (!window.confirm(`Dismiss all requests for ${unitCode}?`)) return;
+    if (!(await confirm({ title: `Dismiss all requests for ${unitCode}?`, body: 'Students who asked for it will no longer be waiting on it.', label: 'Dismiss all', keep: 'Cancel' }))) return;
     try { await api(`/admin/paper-requests/${encodeURIComponent(unitCode)}/reject`, 'POST'); load(); } catch (e: any) { setError(e.message); }
   };
 

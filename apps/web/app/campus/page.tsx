@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, Megaphone, Plus, Search, Users } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 
@@ -12,6 +13,7 @@ type Tab = 'clubs' | 'market';
 const field = 'h-[50px] w-full rounded-2xl border-[1.5px] border-edge bg-field px-4 text-[15px] text-ink placeholder:text-faint';
 
 export default function Campus() {
+  const confirm = useConfirm();
   const [tab, setTab] = useState<Tab>('clubs');
   return (
     <main className="wide px-5 pt-[calc(24px+env(safe-area-inset-top))] pb-8">
@@ -45,7 +47,7 @@ function Clubs() {
 
   const toggle = async (c: Club) => {
     if (!user) { window.location.href = '/login?next=/campus'; return; }
-    if (mine.includes(c.id) && !window.confirm(`Leave ${c.name}?`)) return;
+    if (mine.includes(c.id) && !(await confirm({ title: `Leave ${c.name}?`, label: 'Leave club', keep: 'Stay' }))) return;
     setBusy(c.id); setError('');
     try { const was = mine.includes(c.id); await api(`/campus/clubs/${c.id}/join`, was ? 'DELETE' : 'POST'); toast.ok(was ? `Left ${c.name}` : `Joined ${c.name}`); load(); } catch (e: any) { toast.error(e.message); } finally { setBusy(''); }
   };

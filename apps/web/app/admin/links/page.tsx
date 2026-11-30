@@ -3,12 +3,14 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 
 type QuickLink = { id: string; title: string; url: string };
 const field = 'h-[50px] w-full rounded-2xl border-[1.5px] border-edge bg-field px-4 text-[15px] text-ink placeholder:text-faint';
 
 export default function AdminLinks() {
+  const confirm = useConfirm();
   const ok = useRequireAdmin();
   const [links, setLinks] = useState<QuickLink[] | null>(null);
   const [title, setTitle] = useState('');
@@ -27,7 +29,7 @@ export default function AdminLinks() {
     catch (err: any) { setError(err.message); } finally { setBusy(false); }
   };
   const remove = async (l: QuickLink) => {
-    if (!window.confirm(`Remove “${l.title}”?`)) return;
+    if (!(await confirm({ title: `Remove “${l.title}”?`, body: 'It will no longer show in the Guide.', label: 'Remove' }))) return;
     try { await api(`/admin/quick-links/${l.id}`, 'DELETE'); load(); } catch (err: any) { setError(err.message); }
   };
 

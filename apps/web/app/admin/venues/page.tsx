@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowLeft, ArrowUp, Loader2, Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 import { useToast } from '@/lib/toast';
 
@@ -66,6 +67,7 @@ export default function AdminVenues() {
 }
 
 function Editor({ id, onChanged, onError, onDeleted }: { id: string; onChanged: () => void; onError: (m: string) => void; onDeleted: () => void }) {
+  const confirm = useConfirm();
   const toast = useToast();
   const [d, setD] = useState<Detail | null>(null);
   const [f, setF] = useState({ name: '', zone: '', landmark: '', lat: '', lng: '', rooms: '' });
@@ -109,7 +111,7 @@ function Editor({ id, onChanged, onError, onDeleted }: { id: string; onChanged: 
             <span className="min-w-0 flex-1 text-[14px]">{i + 1}. {s.caption}</span>
             <button type="button" aria-label="Move up" disabled={busy || i === 0} onClick={() => go(() => api(`/admin/venues/steps/${s.id}/up`, 'POST'))} className="flex h-10 w-10 items-center justify-center rounded-lg border-[1.5px] border-edge disabled:opacity-40"><ArrowUp size={16} aria-hidden /></button>
             <button type="button" aria-label="Move down" disabled={busy || i === d.steps.length - 1} onClick={() => go(() => api(`/admin/venues/steps/${s.id}/down`, 'POST'))} className="flex h-10 w-10 items-center justify-center rounded-lg border-[1.5px] border-edge disabled:opacity-40"><ArrowDown size={16} aria-hidden /></button>
-            <button type="button" aria-label="Delete step" disabled={busy} onClick={() => window.confirm('Delete this step?') && go(() => api(`/admin/venues/steps/${s.id}`, 'DELETE'))} className="flex h-10 w-10 items-center justify-center rounded-lg border-[1.5px] border-edge text-muted"><Trash2 size={16} aria-hidden /></button>
+            <button type="button" aria-label="Delete step" disabled={busy} onClick={async () => { if (await confirm({ title: 'Delete this step?', label: 'Delete step' })) go(() => api(`/admin/venues/steps/${s.id}`, 'DELETE')); }} className="flex h-10 w-10 items-center justify-center rounded-lg border-[1.5px] border-edge text-muted"><Trash2 size={16} aria-hidden /></button>
           </li>
         ))}
       </ol>
@@ -124,7 +126,7 @@ function Editor({ id, onChanged, onError, onDeleted }: { id: string; onChanged: 
         </div>
       )}
 
-      <button type="button" disabled={busy} onClick={() => window.confirm(`Delete ${d.name} and all its steps?`) && (async () => { setBusy(true); try { await api(`/admin/venues/${id}`, 'DELETE'); onDeleted(); } catch (e: any) { onError(e.message); setBusy(false); } })()} className={`${btn} mt-2 border-[1.5px] border-edge text-danger`}>Delete building</button>
+      <button type="button" disabled={busy} onClick={async () => { if (!(await confirm({ title: `Delete ${d.name}?`, body: 'All its steps are deleted too.', label: 'Delete building' }))) return; setBusy(true); try { await api(`/admin/venues/${id}`, 'DELETE'); onDeleted(); } catch (e: any) { onError(e.message); setBusy(false); } }} className={`${btn} mt-2 border-[1.5px] border-edge text-danger`}>Delete building</button>
     </div>
   );
 }

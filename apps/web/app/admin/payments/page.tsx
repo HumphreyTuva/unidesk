@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 
 type Settings = { paymentsEnabled: boolean; paperPrice: number; listingFee: number; listingDays: number; readingMode: 'full' | 'first' | 'preview'; freePages: number; freeDownloads: number; mpesaMode: 'live' | 'mock' };
@@ -14,6 +15,7 @@ const tone = { SUCCESS: 'bg-ok-soft text-ok', PENDING: 'bg-amber-soft text-amber
 const mask = (p: string) => { const l = p.startsWith('254') ? '0' + p.slice(3) : p; return `${l.slice(0, 4)} *** ${l.slice(-3)}`; };
 
 export default function AdminPayments() {
+  const confirm = useConfirm();
   const ok = useRequireAdmin();
   const [s, setS] = useState<Settings | null>(null);
   const [price, setPrice] = useState('');
@@ -38,13 +40,13 @@ export default function AdminPayments() {
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
 
-  const toggle = () => {
+  const toggle = async () => {
     if (!s) return;
     const turningOn = !s.paymentsEnabled;
     const msg = turningOn
       ? `Switch payments ON? Students will be asked to pay KSh ${price || s.paperPrice} to download any paper they have not already downloaded.`
       : 'Switch payments OFF? Every paper becomes free to download, and students will not see any payment option.';
-    if (window.confirm(msg)) save({ paymentsEnabled: turningOn, ...(turningOn ? { paperPrice: Number(price) || s.paperPrice } : {}) });
+    if (await confirm({ title: turningOn ? 'Switch payments ON?' : 'Switch payments OFF?', body: msg.replace(/^Switch payments (ON|OFF)\? /, ''), label: turningOn ? 'Switch on' : 'Switch off', keep: 'Cancel', danger: !turningOn })) save({ paymentsEnabled: turningOn, ...(turningOn ? { paperPrice: Number(price) || s.paperPrice } : {}) });
   };
 
   return (

@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 import Thread from '@/components/Thread';
 
 export default function Conversation() {
+  const confirm = useConfirm();
   const ok = useRequireAdmin(['ADMIN', 'SUPPORT']);
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -17,7 +19,7 @@ export default function Conversation() {
   if (!ok) return null;
 
   const close = async () => {
-    if (!window.confirm('Close this conversation? The student can start a new one any time.')) return;
+    if (!(await confirm({ title: 'Close this conversation?', body: 'The student can start a new one any time.', label: 'Close it', keep: 'Keep open', danger: false }))) return;
     try { await api(`/admin/chat/threads/${id}/close`, 'POST'); router.replace('/admin/chat'); } catch { /* the thread list will show it is still open */ }
   };
 

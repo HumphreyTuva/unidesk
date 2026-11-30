@@ -8,6 +8,7 @@ import RefCapture from '@/components/RefCapture';
 import OfflineBanner from '@/components/OfflineBanner';
 import ServerDownBanner from '@/components/ServerDownBanner';
 import { ToastProvider } from '@/lib/toast';
+import { ConfirmProvider } from '@/lib/confirm';
 import JsonLd from '@/components/JsonLd';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
 
@@ -78,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ToastProvider>
             <OfflineBanner />
             <ServerDownBanner />
-            <AppShell>{children}</AppShell>
+            <ConfirmProvider><AppShell>{children}</AppShell></ConfirmProvider>
           </ToastProvider>
         </AuthProvider>
       </body>

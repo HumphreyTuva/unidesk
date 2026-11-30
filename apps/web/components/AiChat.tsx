@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, History, Loader2, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 type Saved = { id: string; title: string; updatedAt: string };
@@ -10,6 +11,7 @@ const IDEAS = ['How do I call off a semester?', 'Where do I fix my portal passwo
 
 // The assistant answers from KU guide content on the server. Each chat is saved, so the student can come back to it from History.
 export default function AiChat() {
+  const confirm = useConfirm();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,7 @@ export default function AiChat() {
   };
   const newChat = () => { setTurns([]); setCid(null); setError(''); setView('chat'); };
   const remove = async (id: string) => {
-    if (!window.confirm('Delete this chat? It cannot be brought back.')) return;
+    if (!(await confirm({ title: 'Delete this chat?', body: 'It will be removed from your history and cannot be brought back.', label: 'Delete chat' }))) return;
     try { await api(`/ai/conversations/${id}`, 'DELETE'); setSaved(l => (l ?? []).filter(c => c.id !== id)); if (cid === id) newChat(); } catch (e: any) { setError(e.message); }
   };
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [turns.length, busy, turns[turns.length - 1]?.content.length]);
