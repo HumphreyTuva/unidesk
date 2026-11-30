@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { ArrowLeft, Bot, CalendarDays, FileText, LayoutGrid, ChevronRight, Inbox, Link2, MapPin, MessageCircle, Upload, Users, Wallet } from 'lucide-react';
+import { ArrowLeft, Bot, CalendarDays, FileCheck, FileText, LayoutGrid, ChevronRight, Inbox, Link2, MapPin, MessageCircle, Upload, Users, Wallet } from 'lucide-react';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 import { useAuth } from '@/lib/auth';
 import { useAdminCounts } from '@/lib/useAdminCounts';
@@ -10,6 +10,7 @@ import { useAdminCounts } from '@/lib/useAdminCounts';
 const TOOLS = [
   { href: '/admin/chat', title: 'Support inbox', sub: 'Reply to students', Icon: MessageCircle, support: true, badge: 'chat' },
   { href: '/admin/papers', title: 'Upload a paper', sub: 'Add a PDF to the library', Icon: Upload },
+  { href: '/admin/uploads', title: 'Shared papers', sub: 'Check papers students send in', Icon: FileCheck, badge: 'uploads' },
   { href: '/admin/papers/manage', title: 'Manage papers', sub: 'Edit, hide, replace or delete past papers', Icon: FileText },
   { href: '/admin/requests', title: 'Paper requests', sub: 'What students are asking for', Icon: Inbox, support: true, badge: 'requests' },
   { href: '/admin/users', title: 'Users', sub: 'Signups, activity, roles and blocking', Icon: Users },
@@ -37,7 +38,7 @@ export default function Admin() {
 
       <div className="cols-lg mt-6 flex flex-col gap-2.5">
         {TOOLS.filter(t => user?.role === 'ADMIN' || ('support' in t && t.support)).map(({ href, title, sub, Icon, ...rest }) => {
-          const n = 'badge' in rest && counts ? counts[rest.badge as 'chat' | 'requests' | 'campus'] : 0;
+          const n = 'badge' in rest && counts ? counts[rest.badge as 'chat' | 'requests' | 'campus' | 'uploads'] : 0;
           return (
           <Link key={href} href={href} className="flex h-[68px] items-center gap-3.5 rounded-[18px] border-[1.5px] border-line bg-card px-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon size={22} aria-hidden /></span>

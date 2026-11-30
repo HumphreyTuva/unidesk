@@ -230,3 +230,14 @@ Neon's free plan gives 100 compute hours a month and the database sleeps after a
 ## Assistant answers appear as they are written
 
 The chat uses `POST /api/v1/ai/stream` (one JSON object per line). The student sees words arrive straight away instead of waiting for the whole answer. If that route cannot be reached, the chat quietly uses the old `POST /api/v1/ai/ask`. To make answers faster still, set `AI_THINKING_LEVEL=low` on the API service and test a few known questions first.
+
+## Share a paper (students send in past papers)
+
+Students can share a past paper at `/papers/share`. It is linked from the Papers page, the "can't find it" and request sheets, the download-limit sheet and the Account page.
+
+- **Nothing is public until an admin approves it.** Files wait in private storage (`uploads/<id>.pdf`, never linked). Only admins can open them, through `GET /api/v1/admin/uploads/:id/file`.
+- **Checks on upload:** signed in, PDF only (real `%PDF-` header), 15 MB, 5 papers a day and 10 waiting per student, a duplicate check on unit + year + sitting (a unit's other codes count too), and a SHA-256 check so the same file is never accepted twice.
+- **Header hint:** the student's browser reads page 1 and suggests the unit code if it differs from what they typed. It is only a hint; the admin screen (Admin > Shared papers) shows page 1 next to the typed details and flags a mismatch.
+- **Approving** makes a normal Paper (the admin's browser makes the preview and page images, as for any upload), closes matching paper requests and emails the students waiting for it, and emails the sharer.
+- **Reward:** 2 free downloads per approved paper, up to 20 in total, and only the first 5 approvals in any 30 days earn it (`apps/api/src/referrals/constants.ts`). It adds to the free-download limit together with the invite bonus.
+- New migration: `20261130120000_paper_uploads`. It runs on the next Render deploy.

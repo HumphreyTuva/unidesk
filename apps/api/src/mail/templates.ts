@@ -105,3 +105,35 @@ export function passwordResetEmail(opts: { hi: string; link: string; site: strin
 </td></tr></table></body></html>`;
   return { subject: 'Reset your UniDesk password', html, text };
 }
+
+
+// Tells a student what happened to the paper they shared.
+export function uploadDecisionEmail(opts: { hi: string; site: string; approved: boolean; unitCode: string; year: number; rewarded?: boolean; reason?: string; link?: string; perPaper: number }) {
+  const { hi, site, approved, unitCode, year, rewarded, reason, link, perPaper } = opts;
+  const subject = approved ? `Thank you! ${unitCode} is now on UniDesk` : `About the paper you shared: ${unitCode}`;
+  const lines = approved
+    ? [`Your ${unitCode} (${year}) paper has been checked and added to UniDesk. Other students can now use it.`, rewarded ? `As a thank you, you now have ${perPaper} more free downloads.` : 'You have reached the most bonus downloads we can give this month, but thank you all the same.']
+    : [`We could not add your ${unitCode} (${year}) paper.`, `Reason: ${reason ?? 'It could not be accepted.'}`, 'You are welcome to share it again once that is sorted out.'];
+  const text = [`Hi ${hi},`, '', ...lines, ...(link ? ['', `Open it: ${link}`] : []), '', `UniDesk (${site}) is an independent student app, not the official KU portal.`].join('\n');
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#EEF2FA;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EEF2FA" style="background:#EEF2FA;">
+<tr><td align="center" style="padding:28px 12px;">
+  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
+    <tr><td align="left" style="padding:0 4px 14px;"><a href="${site}" style="text-decoration:none;"><img src="${site}/icons/email-logo.png" width="150" alt="UniDesk" style="display:block;width:150px;height:auto;border:0;"></a></td></tr>
+    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:18px;border:1px solid #DDE3F0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td height="6" bgcolor="#F5A200" style="height:6px;line-height:6px;font-size:0;background:#F5A200;border-radius:18px 18px 0 0;">&nbsp;</td></tr>
+        <tr><td style="padding:30px;font-family:Arial,Helvetica,sans-serif;color:#0F1F4D;">
+          <h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;color:#0F1F4D;">${approved ? `Thank you, ${esc(hi)}!` : `Hi ${esc(hi)}`}</h1>
+          ${lines.map(l => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#33415F;">${esc(l)}</p>`).join('')}
+          ${link ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#1B3A8A" style="background:#1B3A8A;border-radius:12px;"><a href="${esc(link)}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none;">Open the paper</a></td></tr></table>` : ''}
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:16px 4px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#6B7794;">UniDesk is an independent student app, not the official KU portal. <a href="${site}" style="color:#1B3A8A;">${site.replace(/^https?:\/\//, '')}</a></td></tr>
+  </table>
+</td></tr></table></body></html>`;
+  return { subject, html, text };
+}

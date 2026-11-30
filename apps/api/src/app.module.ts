@@ -33,6 +33,8 @@ import { RemindersService } from './reminders/reminders.service';
 import { RemindersController } from './reminders/reminders.controller';
 import { ReferralsService } from './referrals/referrals.service';
 import { ReferralsController } from './referrals/referrals.controller';
+import { UploadsService } from './uploads/uploads.service';
+import { UploadsController, AdminUploadsController } from './uploads/uploads.controller';
 import { TimetableService } from './timetable/timetable.service';
 import { TimetableController, AdminTimetableController } from './timetable/timetable.controller';
 
@@ -47,9 +49,9 @@ import { TimetableController, AdminTimetableController } from './timetable/timet
     // Default limit for every route; sign-in and sign-up have stricter limits of their own.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
-  controllers: [AuthController, HealthController, PapersController, AdminPapersController, PaymentsController, AdminPaymentsController, LinksController, TimetableController, AdminTimetableController, VenuesController, AdminVenuesController, ChatController, AdminChatController, AiController, CampusController, AdminCampusController, AdminUsersController, AdminOverviewController, RemindersController, ReferralsController, AdminAiController],
+  controllers: [AuthController, HealthController, PapersController, AdminPapersController, PaymentsController, AdminPaymentsController, LinksController, TimetableController, AdminTimetableController, VenuesController, AdminVenuesController, ChatController, AdminChatController, AiController, CampusController, AdminCampusController, AdminUsersController, AdminOverviewController, RemindersController, ReferralsController, AdminAiController, UploadsController, AdminUploadsController],
   providers: [
-    PrismaService, AuthService, MailService, PapersService, StorageService, SettingsService, UniversityService, MpesaService, PaymentsService, TimetableService, RemindersService, ReferralsService, VenuesService, ChatService, AiService, CampusService, JwtGuard,
+    PrismaService, AuthService, MailService, PapersService, StorageService, SettingsService, UniversityService, MpesaService, PaymentsService, TimetableService, RemindersService, ReferralsService, UploadsService, VenuesService, ChatService, AiService, CampusService, JwtGuard,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
   exports: [PrismaService, StorageService, SettingsService, UniversityService],

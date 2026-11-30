@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { api } from './api';
 import { useAuth } from './auth';
 
-export type AdminCounts = { chat: number; requests: number; campus: number; total: number };
+export type AdminCounts = { chat: number; requests: number; campus: number; uploads: number; total: number };
 
 // What is waiting for staff: chats to answer, open paper requests, ads/clubs to approve. Only fetched for admin and support accounts.
 export function useAdminCounts(): AdminCounts | null {

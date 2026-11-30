@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { REFERRAL_CAP, REFERRAL_PER_FRIEND } from '../referrals/constants';
+import { REFERRAL_CAP, REFERRAL_PER_FRIEND, UPLOAD_CAP, UPLOAD_PER_PAPER } from '../referrals/constants';
 
 // Settings the admin controls. These are the only keys that exist, so nobody can write arbitrary rows.
 export const SETTING_KEYS = ['payments_enabled', 'paper_price', 'listing_fee', 'listing_days', 'reading_mode', 'free_pages', 'free_downloads'] as const;
@@ -35,7 +35,7 @@ export class SettingsService {
   async limitStatus(userId: string): Promise<{ reached: boolean; limit: number }> {
     const base = await this.freeDownloads();
     if (base === 0) return { reached: false, limit: base };
-    const limit = base + (await this.referralBonus(userId)).bonus;
+    const limit = base + (await this.referralBonus(userId)).bonus + (await this.uploadBonus(userId)).bonus;
     if (process.env.NODE_ENV === 'production' && process.env.MPESA_MODE !== 'live') return { reached: false, limit };
     const [held, paid] = await Promise.all([
       this.db.paperAccess.count({ where: { userId } }),
@@ -48,6 +48,12 @@ export class SettingsService {
   async referralBonus(userId: string): Promise<{ counted: number; bonus: number }> {
     const counted = await this.db.user.count({ where: { referredById: userId, deletedAt: null, paperAccess: { some: {} } } });
     return { counted, bonus: Math.min(REFERRAL_CAP, counted * REFERRAL_PER_FRIEND) };
+  }
+
+  // Extra free downloads earned by sharing past papers that an admin approved (and that counted towards the reward).
+  async uploadBonus(userId: string): Promise<{ approved: number; bonus: number }> {
+    const approved = await this.db.paperUpload.count({ where: { userId, status: 'APPROVED', rewarded: true } });
+    return { approved, bonus: Math.min(UPLOAD_CAP, approved * UPLOAD_PER_PAPER) };
   }
 
   // How much of a paper students can read in the app: 'full' (every page), 'first' (the first few pages) or 'preview' (page 1 only).

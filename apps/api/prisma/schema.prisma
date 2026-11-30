@@ -40,6 +40,12 @@ enum ListingStatus {
   REJECTED
 }
 
+enum UploadStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum TimetableKind {
   CLASS
   EXAM
@@ -104,6 +110,7 @@ model User {
   pushSubscriptions PushSubscription[]
   classReminder ClassReminder?
   aiConversations AiConversation[]
+  paperUploads  PaperUpload[]
 
   @@index([referredById])
 }
@@ -164,6 +171,33 @@ model PaperRequest {
   paperId      String? // set when the admin uploads the paper
   paper        Paper?        @relation(fields: [paperId], references: [id])
   createdAt    DateTime      @default(now())
+}
+
+// A past paper a student shares. It stays private (uploads/<id>.pdf) until an admin approves it; then it becomes a normal Paper.
+model PaperUpload {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unitCode  String
+  title     String? // the unit name, if the student knew it
+  year      Int
+  sitting   String?
+  school    String?
+  fileKey   String // private; removed once the upload is decided
+  fileHash  String // SHA-256 of the file, so the same file is never accepted twice
+  fileSize  Int
+  detected  String? // a unit code the student's browser read from page 1: a hint for the admin, never trusted
+  status    UploadStatus @default(PENDING)
+  reason    String? // why it was not accepted
+  paperId   String? // the Paper made from it
+  rewarded  Boolean      @default(false) // did approving it earn the student bonus downloads
+  createdAt DateTime     @default(now())
+  decidedAt DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([fileHash])
+  @@index([unitCode, year])
 }
 
 model Payment {

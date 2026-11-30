@@ -106,3 +106,28 @@ export function guessUnitCode(filename: string): string {
   const m = filename.toUpperCase().match(/([A-Z]{2,6})[\s_-]*(\d{2,5}[A-Z]?)/);
   return m ? m[1] + m[2] : '';
 }
+
+// Words that look like unit codes ("AUGUST 2024") but are not.
+const NOT_CODES = new Set(['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'SEPT', 'OCT', 'NOV', 'DEC', 'JANUARY', 'MARCH', 'APRIL', 'JUNE', 'JULY', 'AUGUST', 'OCTOBER', 'PAGE', 'YEAR', 'TIME', 'MARKS', 'TOTAL', 'SECTION', 'ROOM', 'GROUP', 'ANSWER', 'ANSWERS', 'QUESTION', 'QUESTIONS', 'EXAM', 'PAPER', 'SEMESTER', 'TERM']);
+
+// Reads the first page of a PDF in the student's own browser and returns the unit codes it mentions (for example ["SMA310"]).
+// Scanned papers have no text, so this can return []. It is only a hint: the admin still checks every paper.
+export async function readUnitCodes(file: File): Promise<string[]> {
+  try {
+    const pdfjs = await import('pdfjs-dist');
+    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const page = await doc.getPage(1);
+    const content = await page.getTextContent();
+    const text = content.items.map((i: any) => i?.str ?? '').join(' ').toUpperCase().slice(0, 1500);
+    const found: string[] = [];
+    for (const m of text.matchAll(/\b([A-Z]{2,6})\s?-?(\d{2,5}[A-Z]?)\b/g)) {
+      if (NOT_CODES.has(m[1]) || /^20(1[5-9]|2\d|3[0-5])$/.test(m[2])) continue; // a month, a common word, or a year like "WORDS 2024"
+      const code = m[1] + m[2];
+      if (!found.includes(code)) found.push(code);
+    }
+    return found.slice(0, 4);
+  } catch {
+    return [];
+  }
+}

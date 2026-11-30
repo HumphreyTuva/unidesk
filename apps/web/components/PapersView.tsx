@@ -161,7 +161,7 @@ export default function PapersView({ initial }: { initial: Page | null }) {
           className="h-[52px] w-full rounded-2xl border-[1.5px] border-edge bg-card pl-12 pr-4 text-[15px] placeholder:text-muted"
         />
       </label>
-
+      <p className="mt-2 text-[13px] text-muted">Have a paper we don’t? <Link href="/papers/share" className="font-bold text-brand-ink underline">Share it and get free downloads</Link></p>
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">{error}</p>}
 
@@ -177,6 +177,7 @@ export default function PapersView({ initial }: { initial: Page | null }) {
         <div className="mt-6 rounded-[18px] border-[1.5px] border-dashed border-edge bg-card p-6 text-center">
           <p className="text-[15px] font-bold">{q.trim() ? `No paper found for “${q.trim()}”` : 'No papers yet'}</p>
           <p className="mt-1 text-sm text-muted">Tell us which one you need and we will add it.</p>
+          <p className="mt-2 text-sm text-muted">Have it yourself? <Link href={`/papers/share${/^[A-Za-z]{2,6}\s?-?\d{2,5}[A-Za-z]?$/.test(q.trim()) ? `?unit=${encodeURIComponent(q.trim().toUpperCase().replace(/[\s-]+/g, ''))}` : ''}`} className="font-bold text-brand-ink underline">Share it and get free downloads</Link></p>
         </div>
       )}
 
