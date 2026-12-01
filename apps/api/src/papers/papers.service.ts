@@ -154,6 +154,15 @@ export class PapersService {
     return this.db.paperRequest.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 50, select: { id: true, unitCode: true, status: true, paperId: true, createdAt: true, paper: { select: { title: true, year: true, published: true } } } });
   }
 
+  // For the admin upload form: is this unit, year and sitting already in the library (published or not)?
+  async adminCheck(code: string, year: number, sitting?: string) {
+    const unitCode = normalizeUnitCode(code);
+    if (!UNIT_CODE_RE.test(unitCode) || !Number.isInteger(year)) return [];
+    const norm = (v?: string | null) => (v ?? '').trim().toLowerCase();
+    const rows = await this.db.paper.findMany({ where: { universityId: await this.uni.defaultId(), year, OR: [{ unitCode }, { aliases: { has: unitCode } }] }, select: { id: true, unitCode: true, title: true, year: true, sitting: true, published: true }, take: 10 });
+    return rows.filter(r => !norm(r.sitting) || !norm(sitting) || norm(r.sitting) === norm(sitting));
+  }
+
   // ---- admin ----
   async upload(dto: UploadPaperDto, file?: { buffer: Buffer }, preview?: { buffer: Buffer }, pages: { buffer: Buffer }[] = []) {
     const unitCode = normalizeUnitCode(dto.unitCode);

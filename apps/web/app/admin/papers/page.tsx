@@ -5,13 +5,18 @@ import Link from 'next/link';
 import { ArrowLeft, Check, FileUp, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
-import { guessUnitCode, makePages, makePreview } from '@/lib/pdfPreview';
+import { guessUnitCode, makePages, makePreview, readPaperHints } from '@/lib/pdfPreview';
+import { useConfirm } from '@/lib/confirm';
+import { AlertTriangle } from 'lucide-react';
 
 const field = 'h-[50px] w-full rounded-2xl border-[1.5px] border-edge bg-field px-4 text-[15px] text-ink placeholder:text-faint';
 const thisYear = new Date().getFullYear();
 
 export default function UploadPaper() {
   const ok = useRequireAdmin();
+  const confirm = useConfirm();
+  const [hints, setHints] = useState<{ codes: string[]; years: number[] } | null>(null);
+  const [existing, setExisting] = useState<{ id: string; unitCode: string; title: string; year: number; sitting: string | null; published: boolean }[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [unitCode, setUnitCode] = useState('');
   const [title, setTitle] = useState('');
@@ -31,12 +36,32 @@ export default function UploadPaper() {
     if (sc) setSchool(sc.slice(0, 80));
   }, []);
 
+  // Is this unit and year already in the library? Asked as the admin fills the form in.
+  useEffect(() => {
+    const code = unitCode.replace(/[\s-]+/g, '').toUpperCase();
+    if (!/^[A-Z]{2,6}\d{2,5}[A-Z]?$/.test(code) || !year) { setExisting([]); return; }
+    let alive = true;
+    const t = setTimeout(() => {
+      api<typeof existing>(`/admin/papers/check?code=${encodeURIComponent(code)}&year=${encodeURIComponent(year)}${sitting ? `&sitting=${encodeURIComponent(sitting)}` : ''}`).then(r => { if (alive) setExisting(r); }).catch(() => {});
+    }, 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [unitCode, year, sitting]);
+
   if (!ok) return null;
+
+  // What the first page of the PDF says, compared with what was typed. Only shown when the PDF has readable text.
+  const typedCode = unitCode.replace(/[\s-]+/g, '').toUpperCase();
+  const aliasCodes = aliases.toUpperCase().split(/[\s,;]+/).filter(Boolean).map(c => c.replace(/-/g, ''));
+  const warnings: string[] = [];
+  if (hints && hints.codes.length && typedCode && ![typedCode, ...aliasCodes].some(c => hints.codes.includes(c))) warnings.push(`The paper itself says ${hints.codes.join(' or ')}, but you typed ${typedCode}. If it is the same unit under another code, add that code under "other codes".`);
+  if (hints && hints.years.length && year && !hints.years.includes(Number(year))) warnings.push(`The paper itself shows ${hints.years.join(' or ')}, but the year is set to ${year}.`);
 
   const pick = (f: File | null) => {
     setFile(f);
     setDone('');
+    setHints(null);
     if (f) {
+      readPaperHints(f).then(h => { setHints(h); setUnitCode(u => u || h.codes[0] || ''); });
       if (!unitCode) setUnitCode(guessUnitCode(f.name));
       if (!title) setTitle(f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim());
     }
@@ -45,6 +70,8 @@ export default function UploadPaper() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return;
+    const problems = [...existing.map(x => `${x.unitCode} ${x.year}${x.sitting ? ' (' + x.sitting + ')' : ''} is already in the library as "${x.title}"${x.published ? '' : ' (hidden)'}.`), ...warnings];
+    if (problems.length && !(await confirm({ title: 'Upload anyway?', body: problems.join(' '), label: 'Upload anyway', keep: 'Go back' }))) return;
     setBusy(true);
     setError('');
     setDone('');
@@ -119,6 +146,12 @@ export default function UploadPaper() {
           <SchoolDatalist />
         </div>
 
+        {(existing.length > 0 || warnings.length > 0) && (
+          <div role="status" className="flex flex-col gap-1.5 rounded-xl bg-amber-soft px-3.5 py-2.5 text-[13px] font-medium text-amber-ink">
+            {existing.map(x => <p key={x.id} className="flex items-start gap-2"><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> <span>We already have {x.unitCode} {x.year}{x.sitting ? ` (${x.sitting})` : ''}: “{x.title}”{x.published ? '' : ' (hidden)'}. Uploading it again will make a duplicate.</span></p>)}
+            {warnings.map(w => <p key={w} className="flex items-start gap-2"><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> <span>{w}</span></p>)}
+          </div>
+        )}
         {error && <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">{error}</p>}
         {done && <p role="status" className="flex items-center gap-2 rounded-xl bg-ok-soft px-3.5 py-2.5 text-sm font-medium text-ok"><Check size={18} aria-hidden /> {done}</p>}
 

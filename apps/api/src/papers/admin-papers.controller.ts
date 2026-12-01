@@ -19,6 +19,11 @@ export class AdminPapersController {
     return this.papers.upload(dto, files?.file?.[0], files?.preview?.[0], files?.pages ?? []);
   }
 
+  @Get('papers/check') @Roles('ADMIN')
+  check(@Query('code') code = '', @Query('year') year = '', @Query('sitting') sitting?: string) {
+    return this.papers.adminCheck(String(code).slice(0, 20), parseInt(String(year), 10), sitting ? String(sitting).slice(0, 60) : undefined);
+  }
+
   @Get('papers') @Roles('ADMIN')
   list(@Query() q: AdminListQuery) {
     return this.papers.adminList(q.q);

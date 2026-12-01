@@ -110,9 +110,9 @@ export function guessUnitCode(filename: string): string {
 // Words that look like unit codes ("AUGUST 2024") but are not.
 const NOT_CODES = new Set(['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'SEPT', 'OCT', 'NOV', 'DEC', 'JANUARY', 'MARCH', 'APRIL', 'JUNE', 'JULY', 'AUGUST', 'OCTOBER', 'PAGE', 'YEAR', 'TIME', 'MARKS', 'TOTAL', 'SECTION', 'ROOM', 'GROUP', 'ANSWER', 'ANSWERS', 'QUESTION', 'QUESTIONS', 'EXAM', 'PAPER', 'SEMESTER', 'TERM']);
 
-// Reads the first page of a PDF in the student's own browser and returns the unit codes it mentions (for example ["SMA310"]).
-// Scanned papers have no text, so this can return []. It is only a hint: the admin still checks every paper.
-export async function readUnitCodes(file: File): Promise<string[]> {
+// Reads the first page of a PDF in the browser and returns the unit codes and years it mentions, for example { codes: ["SMA310"], years: [2025] }.
+// Scanned papers have no text, so both can be empty. It is only a hint: the admin still checks every paper.
+export async function readPaperHints(file: File): Promise<{ codes: string[]; years: number[] }> {
   try {
     const pdfjs = await import('pdfjs-dist');
     pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
@@ -120,14 +120,20 @@ export async function readUnitCodes(file: File): Promise<string[]> {
     const page = await doc.getPage(1);
     const content = await page.getTextContent();
     const text = content.items.map((i: any) => i?.str ?? '').join(' ').toUpperCase().slice(0, 1500);
-    const found: string[] = [];
+    const codes: string[] = [];
     for (const m of text.matchAll(/\b([A-Z]{2,6})\s?-?(\d{2,5}[A-Z]?)\b/g)) {
       if (NOT_CODES.has(m[1]) || /^20(1[5-9]|2\d|3[0-5])$/.test(m[2])) continue; // a month, a common word, or a year like "WORDS 2024"
       const code = m[1] + m[2];
-      if (!found.includes(code)) found.push(code);
+      if (!codes.includes(code)) codes.push(code);
     }
-    return found.slice(0, 4);
+    const years: number[] = [];
+    for (const m of text.matchAll(/\b(20(?:1[5-9]|2\d|3[0-5]))\b/g)) { const y = Number(m[1]); if (!years.includes(y)) years.push(y); }
+    return { codes: codes.slice(0, 4), years: years.slice(0, 4) };
   } catch {
-    return [];
+    return { codes: [], years: [] };
   }
+}
+
+export async function readUnitCodes(file: File): Promise<string[]> {
+  return (await readPaperHints(file)).codes;
 }
