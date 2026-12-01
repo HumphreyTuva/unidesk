@@ -1,8 +1,10 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, History, Loader2, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useConfirm } from '@/lib/confirm';
+import Link from 'next/link';
+import { suggestLinks } from '@/lib/aiLinks';
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 type Saved = { id: string; title: string; updatedAt: string };
@@ -10,6 +12,14 @@ const day = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numer
 const IDEAS = ['How do I call off a semester?', 'Where do I fix my portal password?', 'Where is room SOE6?', 'How do I find a past paper?'];
 
 // The assistant answers from KU guide content on the server. Each chat is saved, so the student can come back to it from History.
+// The student's own saved units (kept in this browser only) so the assistant can answer "my timetable" questions.
+const myUnits = () => {
+  try {
+    const read = (k: string) => { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.filter((x: unknown) => typeof x === 'string').slice(0, 20) : []; };
+    return [...read('unidesk_units_class'), ...read('unidesk_units_exam')];
+  } catch { return undefined; }
+};
+
 export default function AiChat() {
   const confirm = useConfirm();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -40,7 +50,7 @@ export default function AiChat() {
   const streamAnswer = async (next: Turn[], onText: (t: string) => void): Promise<string | null> => {
     const res = await fetch('/api/v1/ai/stream', {
       method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: next, conversationId: cid ?? undefined }),
+      body: JSON.stringify({ messages: next, conversationId: cid ?? undefined, units: myUnits() }),
     });
     if (res.status === 404 || res.status === 405) throw Object.assign(new Error('no-stream'), { fallback: true });
     if (!res.ok || !res.body) {
@@ -81,7 +91,7 @@ export default function AiChat() {
       } catch (e: any) {
         // Only when nothing has been shown yet and the streaming route itself was unreachable do we ask the old way.
         if (started || e?.streamed || (!e?.fallback && !(e instanceof TypeError))) throw e;
-        const r = await api<{ reply: string; conversationId?: string | null }>('/ai/ask', 'POST', { messages: next, conversationId: cid ?? undefined });
+        const r = await api<{ reply: string; conversationId?: string | null }>('/ai/ask', 'POST', { messages: next, conversationId: cid ?? undefined, units: myUnits() });
         setTurns([...next, { role: 'assistant', content: r.reply }]);
         if (r.conversationId) setCid(r.conversationId);
       }
@@ -132,7 +142,17 @@ export default function AiChat() {
         )}
         <ul className="flex flex-col gap-2">
           {turns.map((t, i) => (
-            <li key={i} className={`max-w-[86%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-[15px] leading-snug ${t.role === 'user' ? 'self-end bg-brand text-white' : 'self-start border-[1.5px] border-line bg-card text-ink'}`}>{t.content}</li>
+            <Fragment key={i}>
+            <li className={`max-w-[86%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-[15px] leading-snug ${t.role === 'user' ? 'self-end bg-brand text-white' : 'self-start border-[1.5px] border-line bg-card text-ink'}`}>{t.content}</li>
+            {t.role === 'assistant' && !(busy && i === turns.length - 1) && (() => {
+              const links = suggestLinks(turns[i - 1]?.content ?? '', t.content);
+              return links.length > 0 ? (
+                <li className="flex flex-wrap gap-2 self-start">
+                  {links.map(l => <Link key={l.href} href={l.href} className="rounded-full border-[1.5px] border-brand px-3.5 py-1.5 text-sm font-semibold text-brand-ink">{l.label}</Link>)}
+                </li>
+              ) : null;
+            })()}
+            </Fragment>
           ))}
           {busy && turns[turns.length - 1]?.role !== 'assistant' && <li className="self-start rounded-2xl border-[1.5px] border-line bg-card px-3.5 py-3 text-brand-ink" aria-label="Thinking"><Loader2 size={18} className="animate-spin" aria-hidden /></li>}
         </ul>

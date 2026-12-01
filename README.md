@@ -241,3 +241,6 @@ Students can share a past paper at `/papers/share`. It is linked from the Papers
 - **Approving** makes a normal Paper (the admin's browser makes the preview and page images, as for any upload), closes matching paper requests and emails the students waiting for it, and emails the sharer.
 - **Reward:** 2 free downloads per approved paper, up to 20 in total, and only the first 5 approvals in any 30 days earn it (`apps/api/src/referrals/constants.ts`). It adds to the free-download limit together with the invite bonus.
 - New migration: `20261130120000_paper_uploads`. It runs on the next Render deploy.
+
+## AI and the timetable
+The assistant looks up unit codes in the published class and exam timetables (and, for "my classes", the units the student saved in Guide > Timetable, sent from their browser). Under answers it shows link buttons (for example "Open my timetable"), chosen in `apps/web/lib/aiLinks.ts`. Deploy the API on Render for the lookup to work.
