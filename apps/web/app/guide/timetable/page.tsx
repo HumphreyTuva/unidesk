@@ -122,6 +122,16 @@ export default function Timetable() {
       const e = JSON.parse(localStorage.getItem(editKey(kind)) || 'null');
       if (e && Array.isArray(e.del) && Array.isArray(e.add) && e.mod) (kind === 'class' ? setCEdits : setEEdits)(e);
     } catch {}
+    // Students who already built a timetable see it straight away (and the AI can use it) without pressing the button again.
+    let alive = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(store(kind)) || '[]');
+      if (Array.isArray(saved) && saved.length) {
+        api(`/timetable/${kind}`, 'POST', kind === 'class' ? { codes: saved, choices: {} } : { codes: saved })
+          .then(r => { if (alive) setRes(r as ClassResult | ExamResult); }).catch(() => {});
+      }
+    } catch {}
+    return () => { alive = false; };
   }, [kind]);
   useEffect(() => { try { localStorage.setItem(store(kind), JSON.stringify(units)); } catch {} }, [units, kind]);
   useEffect(() => { try { localStorage.setItem(editKey('class'), JSON.stringify(cEdits)); } catch {} }, [cEdits]);
