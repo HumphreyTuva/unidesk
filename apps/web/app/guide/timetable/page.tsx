@@ -159,6 +159,15 @@ export default function Timetable() {
   // The sheet's rows with this student's own changes on top.
   const classes = useMemo(() => (cls ? applyEdits(cls.resolved, cEdits).sort((a, b) => dayIdx(a.day) - dayIdx(b.day) || a.startHour - b.startHour) : []), [cls, cEdits]);
   const exams = useMemo(() => (exm ? applyEdits(exm.exams, eEdits).sort((a, b) => a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot)) : []), [exm, eEdits]);
+  // The student's final timetable (with their own edits) is kept on this phone so the AI can answer from it.
+  useEffect(() => {
+    if (!cls) return;
+    try { localStorage.setItem('unidesk_my_class_rows', JSON.stringify(classes.slice(0, 60).map(r => ({ code: r.code, day: r.day, startHour: r.startHour, endHour: r.endHour, venue: r.venue, elearning: r.elearning })))); } catch {}
+  }, [cls, classes]);
+  useEffect(() => {
+    if (!exm) return;
+    try { localStorage.setItem('unidesk_my_exam_rows', JSON.stringify(exams.slice(0, 60).map(r => ({ code: r.code, date: r.date, slot: r.slot, venues: r.venues })))); } catch {}
+  }, [exm, exams]);
   const cClash = useMemo(() => classClashes(classes), [classes]);
   const eClash = useMemo(() => examClashes(exams), [exams]);
   const clashIds = new Set([...cClash.flatMap(c => [c.a.id, c.b.id]), ...eClash.flatMap(c => [c.a.id, c.b.id])]);

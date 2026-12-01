@@ -13,6 +13,12 @@ const IDEAS = ['How do I call off a semester?', 'Where do I fix my portal passwo
 
 // The assistant answers from KU guide content on the server. Each chat is saved, so the student can come back to it from History.
 // The student's own saved units (kept in this browser only) so the assistant can answer "my timetable" questions.
+const myRows = () => {
+  try {
+    const read = (k: string) => { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.slice(0, 60) : []; };
+    return { class: read('unidesk_my_class_rows'), exam: read('unidesk_my_exam_rows') };
+  } catch { return undefined; }
+};
 const myUnits = () => {
   try {
     const read = (k: string) => { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.filter((x: unknown) => typeof x === 'string').slice(0, 20) : []; };
@@ -50,7 +56,7 @@ export default function AiChat() {
   const streamAnswer = async (next: Turn[], onText: (t: string) => void): Promise<string | null> => {
     const res = await fetch('/api/v1/ai/stream', {
       method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: next, conversationId: cid ?? undefined, units: myUnits() }),
+      body: JSON.stringify({ messages: next, conversationId: cid ?? undefined, units: myUnits(), timetable: myRows() }),
     });
     if (res.status === 404 || res.status === 405) throw Object.assign(new Error('no-stream'), { fallback: true });
     if (!res.ok || !res.body) {
@@ -91,7 +97,7 @@ export default function AiChat() {
       } catch (e: any) {
         // Only when nothing has been shown yet and the streaming route itself was unreachable do we ask the old way.
         if (started || e?.streamed || (!e?.fallback && !(e instanceof TypeError))) throw e;
-        const r = await api<{ reply: string; conversationId?: string | null }>('/ai/ask', 'POST', { messages: next, conversationId: cid ?? undefined, units: myUnits() });
+        const r = await api<{ reply: string; conversationId?: string | null }>('/ai/ask', 'POST', { messages: next, conversationId: cid ?? undefined, units: myUnits(), timetable: myRows() });
         setTurns([...next, { role: 'assistant', content: r.reply }]);
         if (r.conversationId) setCid(r.conversationId);
       }

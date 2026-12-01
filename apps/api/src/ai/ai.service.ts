@@ -29,6 +29,7 @@ Where things are in the app: Papers tab (search, preview and download past paper
 Rules:
 - Use only the facts below, the VENUE FACTS and the TIMETABLE FACTS / MY UNITS when present. If you do not know something (fees, deadlines, dates, rules, phone numbers, exam results), say you are not sure and point the student to the right office or to Support chat. Never guess dates, amounts or deadlines, and never invent rooms or procedures.
 - TIMETABLE FACTS come from the class and exam timetables published in the app. Use them for days, times and venues, say which timetable they are from, and list every session briefly when a unit has more than one. If they say a unit is not in the published timetable, say so, suggest checking the unit code, and point to Guide > Timetable. Never guess a time. TODAY gives today's date for questions like "do I have class tomorrow".
+- MY TIMETABLE is the student's own saved timetable. When it is present, answer from it first (it can include their own edits), and say it is "your timetable". Mention the published timetable only if they ask about other units.
 - MY UNITS are the units the student put in the app's timetable maker. For "my classes" or "my exams", answer from them. If the student asks about their own timetable and no MY UNITS are given, tell them to build it in Guide > Timetable and ask again.
 - Do not discuss UniDesk's own pricing, payments or M-Pesa. If asked about them, say Support chat can help. Fees that the university charges (for example for a student ID replacement) can be quoted from the facts below, with a reminder to confirm at the office.
 - You are not a doctor, lawyer or counsellor. For personal crises or health, be kind and suggest the university's student welfare office (Directorate of Student Affairs) or someone they trust.
@@ -79,12 +80,40 @@ export class AiService {
       rooms.map(r => `- ${r.code} is in ${r.building.name}${r.building.zone ? ` (${r.building.zone})` : ''}${r.building.landmark ? `. Hint: ${r.building.landmark}` : ''}`).join('\n');
   }
 
+  // The student's own timetable as saved on their phone (with the changes they made). It wins over the published one, because venues and times change.
+  private ownTimetable(raw: unknown, question: string, mine: string[]): { text: string; codes: Set<string> } {
+    const empty = { text: '', codes: new Set<string>() };
+    const t = raw as { class?: unknown; exam?: unknown } | undefined;
+    if (!t || typeof t !== 'object') return empty;
+    const code = (v: unknown) => String(v ?? '').toUpperCase().replace(/[\s-]+/g, '');
+    const ok = (c: string) => /^[A-Z]{2,6}\d{2,5}[A-Z]?$/.test(c);
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const cls = (Array.isArray(t.class) ? t.class : []).slice(0, 60).map((r: any) => ({ programme: '', code: code(r?.code), day: String(r?.day), startHour: Number(r?.startHour), endHour: Number(r?.endHour), venue: r?.venue ? String(r.venue).slice(0, 40) : null, elearning: !!r?.elearning }))
+      .filter(r => ok(r.code) && DAYS.includes(r.day) && Number.isInteger(r.startHour) && Number.isInteger(r.endHour) && r.startHour >= 0 && r.endHour <= 24);
+    const exm = (Array.isArray(t.exam) ? t.exam : []).slice(0, 60).map((r: any) => ({ code: code(r?.code), date: String(r?.date), slot: String(r?.slot ?? '').slice(0, 30), venues: (Array.isArray(r?.venues) ? r.venues : []).slice(0, 6).map((v: unknown) => String(v).slice(0, 40)) }))
+      .filter(r => ok(r.code) && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+    if (!cls.length && !exm.length) return empty;
+    const asked = new Set([...question.toUpperCase().matchAll(/\b([A-Z]{2,6})\s?-?(\d{2,5}[A-Z]?)\b/g)].map(m => m[1] + m[2]));
+    const wantsMine = /\b(my|mine|i have|do i|am i|today|tomorrow|this week|next class|clash|yangu|wangu)\b/i.test(question) && /(class|lecture|timetable|exam|schedule|unit|time|darasa|ratiba)/i.test(question);
+    const pick = <T extends { code: string }>(rows: T[]) => rows.filter(r => asked.has(r.code) || wantsMine);
+    const c = pick(cls), e = pick(exm);
+    const codes = new Set<string>([...c, ...e].map(r => r.code));
+    if (!codes.size) return empty;
+    const lines: string[] = ["MY TIMETABLE (the student's own timetable from the app, including changes they made themselves). It is newer than the published timetable, so answer from it and do not contradict it with the published one:"];
+    const hh = (n: number) => `${String(n).padStart(2, '0')}:00`;
+    for (const r of c.sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || a.startHour - b.startHour))
+      lines.push(`- ${r.code}: ${r.day} ${hh(r.startHour)}-${hh(r.endHour)} ${r.elearning ? 'online (e-learning)' : r.venue ? 'in ' + r.venue : 'venue not listed'}`);
+    for (const r of e.sort((a, b) => a.date.localeCompare(b.date)))
+      lines.push(`- ${r.code} exam: ${r.date} ${r.slot}${r.venues.length ? ' in ' + r.venues.join(', ') : ''}`);
+    return { text: lines.join('\n'), codes };
+  }
+
   // Units named in the question (and, for "my classes", the student's own saved units) are looked up in the published timetables.
-  private async timetableFacts(question: string, mine: string[]): Promise<{ text: string; units: Set<string> }> {
+  private async timetableFacts(question: string, mine: string[], own = '', ownCodes: Set<string> = new Set()): Promise<{ text: string; units: Set<string> }> {
     const asked = [...new Set([...question.toUpperCase().matchAll(/\b([A-Z]{2,6})\s?-?(\d{2,5}[A-Z]?)\b/g)].map(m => m[1] + m[2]))].slice(0, 5);
     const wantsMine = mine.length > 0 && /\b(my|mine|i have|do i|am i|today|tomorrow|this week|next class|clash|yangu|wangu)\b/i.test(question) && /(class|lecture|timetable|exam|schedule|unit|time|darasa|ratiba)/i.test(question);
-    const codes = [...new Set([...asked, ...(wantsMine ? mine.slice(0, 15) : [])])];
-    if (!codes.length) return { text: '', units: new Set() };
+    const codes = [...new Set([...asked, ...(wantsMine ? mine.slice(0, 15) : [])])].filter(c => !ownCodes.has(c));
+    if (!codes.length) return { text: own ? '\n\n' + own : '', units: new Set(ownCodes) };
     const universityId = await this.uni.defaultId();
     const [cls, exm] = await Promise.all([
       this.db.timetableSource.findFirst({ where: { universityId, kind: 'CLASS', active: true }, select: { id: true, label: true } }),
@@ -102,7 +131,7 @@ export class AiService {
     const missing = asked.filter(c => !units.has(c));
     if (missing.length && (cls || exm)) lines.push(`Not found in the published class or exam timetable: ${missing.join(', ')}.`);
     if (wantsMine) lines.push(`MY UNITS (from the student's timetable maker): ${mine.slice(0, 15).join(', ')}.`);
-    return { text: '\n\n' + lines.join('\n'), units };
+    return { text: '\n\n' + (own ? own + '\n' : '') + lines.join('\n'), units: new Set([...units, ...ownCodes]) };
   }
 
   // Gemini is used when GEMINI_API_KEY is set (or AI_PROVIDER=gemini); otherwise Claude, when ANTHROPIC_API_KEY is set.
@@ -221,7 +250,7 @@ export class AiService {
   }
 
   // Everything that can be refused (no key, bad input, daily limit) happens here, before any answer is started.
-  async prepare(userId: string, raw: unknown, units?: unknown) {
+  async prepare(userId: string, raw: unknown, units?: unknown, timetable?: unknown) {
     const provider = this.provider();
     if (!provider) throw new ServiceUnavailableException('The assistant is not switched on yet. Support chat can help meanwhile.');
     const turns = this.parse(raw);
@@ -229,14 +258,15 @@ export class AiService {
     const question = turns[turns.length - 1].content;
     // The student's saved units, sent by the app. Only letters and digits in a unit-code shape are accepted.
     const mine = Array.isArray(units) ? [...new Set(units.map(u => String(u).toUpperCase().replace(/[\s-]+/g, '')).filter(c => /^[A-Z]{2,6}\d{2,5}[A-Z]?$/.test(c)))].slice(0, 30) : [];
-    const tt = await this.timetableFacts(question, mine).catch(() => ({ text: '', units: new Set<string>() }));
+    const own = this.ownTimetable(timetable, question, mine);
+    const tt = await this.timetableFacts(question, mine, own.text, own.codes).catch(() => ({ text: '', units: new Set<string>() }));
     const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi' });
     const system = SYSTEM + `\n\nTODAY: ${today} (Nairobi time).` + (await this.venueFacts(question, tt.units)) + tt.text;
     return { provider, turns, system };
   }
 
-  async ask(userId: string, raw: unknown, conversationId?: string, units?: unknown) {
-    const { provider, turns, system } = await this.prepare(userId, raw, units);
+  async ask(userId: string, raw: unknown, conversationId?: string, units?: unknown, timetable?: unknown) {
+    const { provider, turns, system } = await this.prepare(userId, raw, units, timetable);
 
     let reply = '';
     try {

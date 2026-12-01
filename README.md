@@ -244,3 +244,4 @@ Students can share a past paper at `/papers/share`. It is linked from the Papers
 
 ## AI and the timetable
 The assistant looks up unit codes in the published class and exam timetables (and, for "my classes", the units the student saved in Guide > Timetable, sent from their browser). Under answers it shows link buttons (for example "Open my timetable"), chosen in `apps/web/lib/aiLinks.ts`. Deploy the API on Render for the lookup to work.
+The timetable page also saves the student's final rows (with their own edits) in the browser (`unidesk_my_class_rows`, `unidesk_my_exam_rows`). The AI receives them and answers from them first ("MY TIMETABLE"), because venues and times change.

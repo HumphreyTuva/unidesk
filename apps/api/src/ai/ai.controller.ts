@@ -12,13 +12,13 @@ export class AiController {
 
   // Sign-in is required (it costs money per question), plus a per-minute limit here and a daily one in the service.
   @Post('ask') @UseGuards(JwtGuard) @Throttle({ default: { limit: 8, ttl: 60_000 } })
-  ask(@Req() req: any, @Body() b: { messages: unknown; conversationId?: string; units?: unknown }) { return this.ai.ask(req.user.id, b?.messages, b?.conversationId, b?.units); }
+  ask(@Req() req: any, @Body() b: { messages: unknown; conversationId?: string; units?: unknown; timetable?: unknown }) { return this.ai.ask(req.user.id, b?.messages, b?.conversationId, b?.units, b?.timetable); }
 
   // Same question, but the answer is sent as it is written: one JSON object per line ({d:"text"}, then {done:true,conversationId}, or {error:"..."}).
   // Anything that can be refused (not signed in, daily limit, bad input) still comes back as a normal error before the stream starts.
   @Post('stream') @UseGuards(JwtGuard) @Throttle({ default: { limit: 8, ttl: 60_000 } })
-  async stream(@Req() req: any, @Res() res: any, @Body() b: { messages: unknown; conversationId?: string; units?: unknown }) {
-    const prepared = await this.ai.prepare(req.user.id, b?.messages, b?.units);
+  async stream(@Req() req: any, @Res() res: any, @Body() b: { messages: unknown; conversationId?: string; units?: unknown; timetable?: unknown }) {
+    const prepared = await this.ai.prepare(req.user.id, b?.messages, b?.units, b?.timetable);
     res.status(200);
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
