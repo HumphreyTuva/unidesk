@@ -102,7 +102,7 @@ export default function SharePaper() {
       <Link href="/papers" aria-label="Back to papers" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full"><ArrowLeft size={24} aria-hidden /></Link>
       <h1 className="mt-2 text-2xl font-extrabold">Share a paper</h1>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
-        Have a past paper we don’t? Send it in. Once we have checked it, other students can use it{mine ? ` and you get ${mine.perPaper} more free downloads (up to ${mine.cap}).` : ' and you get free downloads.'}
+        Have a past paper we don’t? Send it in. Once we have checked it, other students can use it. Thank you for helping.
       </p>
 
       {ready && !user && (
@@ -117,7 +117,7 @@ export default function SharePaper() {
         <div className="mt-6 rounded-[18px] border-[1.5px] border-line bg-card p-6 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand-ink"><Check size={28} aria-hidden /></span>
           <p className="mt-4 text-[17px] font-extrabold">Thank you!</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-muted">We will check your paper. You can see how it is doing on your Account page{mine ? `, and when it is added you get ${mine.perPaper} more free downloads` : ''}.</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-muted">We will check your paper. You can see how it is doing on your Account page.</p>
           <button type="button" onClick={again} className="mt-5 h-12 w-full rounded-2xl bg-brand font-bold text-white">Share another paper</button>
           <Link href="/papers" className="mt-3 block text-sm font-bold text-brand-ink">Back to papers</Link>
         </div>

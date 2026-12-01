@@ -99,7 +99,7 @@ export default function RequestSheet({ open, onClose, initialCode = '' }: { open
                   {busy && <Loader2 size={20} className="animate-spin" aria-hidden />}
                   {user ? 'Send request' : 'Sign in to request'}
                 </button>
-                <p className="text-center text-[13px] text-muted">Have this paper yourself? <Link href={`/papers/share${/^[A-Za-z]{2,6}\s?-?\d{2,5}[A-Za-z]?$/.test(code.trim()) ? `?unit=${encodeURIComponent(code.trim().toUpperCase().replace(/[\s-]+/g, ''))}` : ''}`} onClick={onClose} className="font-bold text-brand-ink underline">Share it instead</Link> and get free downloads.</p>
+                <p className="text-center text-[13px] text-muted">Have this paper yourself? <Link href={`/papers/share${/^[A-Za-z]{2,6}\s?-?\d{2,5}[A-Za-z]?$/.test(code.trim()) ? `?unit=${encodeURIComponent(code.trim().toUpperCase().replace(/[\s-]+/g, ''))}` : ''}`} onClick={onClose} className="font-bold text-brand-ink underline">Share it instead</Link>, so other students can use it too.</p>
               </form>
             )}
           </motion.div>

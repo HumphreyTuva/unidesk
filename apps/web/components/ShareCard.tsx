@@ -9,7 +9,7 @@ type Item = { id: string; unitCode: string; year: number; sitting: string | null
 type Mine = { items: Item[]; approved: number; bonus: number; perPaper: number; cap: number };
 
 // "Share a paper": the way to earn free downloads by adding papers we are missing. `compact` is just the invitation; the full card also lists what the student has sent.
-export default function ShareCard({ compact }: { compact?: boolean }) {
+export default function ShareCard({ compact, reward }: { compact?: boolean; reward?: boolean }) {
   const { user } = useAuth();
   const [m, setM] = useState<Mine | null>(null);
   useEffect(() => { if (user) api<Mine>('/uploads/mine').then(setM).catch(() => setM(null)); }, [user]);
@@ -20,7 +20,7 @@ export default function ShareCard({ compact }: { compact?: boolean }) {
     <section className="rounded-2xl border-[1.5px] border-line bg-card p-4" aria-label="Share a paper">
       <h2 className="text-[16px] font-extrabold">Share a paper</h2>
       <p className="mt-1 text-[14px] leading-relaxed text-muted">
-        {full ? `You have earned the most bonus downloads (${m.cap}). Thank you for sharing.` : `Have a past paper we don’t? Share it. When we add it, you get ${m.perPaper} more free downloads, up to ${m.cap}.`}
+        {reward && !full ? `Have a past paper we don’t? Share it. When we add it, you get ${m.perPaper} more free downloads, up to ${m.cap}.` : 'Have a past paper we don’t? Share it so other students can use it. Thank you for helping.'}
       </p>
       <Link href="/papers/share" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-brand bg-card text-[14px] font-bold text-brand-ink"><Upload size={17} aria-hidden /> Share a paper</Link>
       {!compact && m.items.length > 0 && (
