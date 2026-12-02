@@ -137,13 +137,19 @@ export default function PapersView({ initial }: { initial: Page | null }) {
   const searching = !!q.trim();
   const seen = new Set<string>();
   const uniq = (l: Paper[]) => l.filter(p => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+  // Priority: the student's timetable papers. The one paper they opened last sits on top only if it is not in their timetable,
+  // and drops below the timetable papers as soon as they open another one.
+  const mineAll = searching ? [] : mine;
+  const mineKeep = new Set(mineAll.map(p => p.id));
+  const lastOpened = searching ? [] : opened.slice(0, 1).filter(p => !mineKeep.has(p.id));
+  const topList = uniq(lastOpened);
+  const mineList = uniq(mineAll);
   const recentList = searching ? [] : uniq([...opened, ...searched]);
-  const mineList = searching ? [] : uniq(mine);
   const recentIds = new Set(recentList.map(p => p.id));
   const mineIds = new Set(mineList.map(p => p.id));
   const schoolFirst = uniq(schoolItems);
   const schoolIds = new Set(schoolFirst.map(p => p.id));
-  const shown = [...recentList, ...mineList, ...schoolFirst, ...items.filter(p => !seen.has(p.id))];
+  const shown = [...topList, ...mineList, ...recentList, ...schoolFirst, ...items.filter(p => !seen.has(p.id))];
 
   return (
     <main className="wide px-5 pt-[calc(24px+env(safe-area-inset-top))]">
