@@ -245,3 +245,6 @@ Students can share a past paper at `/papers/share`. It is linked from the Papers
 ## AI and the timetable
 The assistant looks up unit codes in the published class and exam timetables (and, for "my classes", the units the student saved in Guide > Timetable, sent from their browser). Under answers it shows link buttons (for example "Open my timetable"), chosen in `apps/web/lib/aiLinks.ts`. Deploy the API on Render for the lookup to work.
 The timetable page also saves the student's final rows (with their own edits) in the browser (`unidesk_my_class_rows`, `unidesk_my_exam_rows`). The AI receives them and answers from them first ("MY TIMETABLE"), because venues and times change.
+
+## Keeping the database asleep (Neon free plan)
+Neon's free plan has 100 compute hours a month, and compute runs whenever the database is being asked something. The health check does not touch the database, and the M-Pesa payment sweep only runs for 20 minutes after a payment is started (plus once at start-up). Do not add timers that query the database every few seconds.

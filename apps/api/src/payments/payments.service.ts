@@ -20,9 +20,16 @@ export class PaymentsService implements OnModuleInit {
   // just because a callback was missed (for example, the server was asleep) or the student closed the page.
   onModuleInit() {
     if (!this.mpesa.live) return;
-    const t = setInterval(() => this.sweep().catch(e => console.error('payment sweep failed', e)), 20_000);
+    // The database is only asked while a payment was started in the last 20 minutes (or once just after the server starts, to catch any left over).
+    // Asking every 20 seconds all day would keep the database awake around the clock and use up its free compute hours.
+    this.lastStart = Date.now();
+    const t = setInterval(() => {
+      if (Date.now() - this.lastStart > 21 * 60_000) return;
+      this.sweep().catch(e => console.error('payment sweep failed', e));
+    }, 20_000);
     (t as any).unref?.();
   }
+  private lastStart = 0;
   private async sweep() {
     const pending = await this.db.payment.findMany({
       where: { status: 'PENDING', checkoutRequestId: { not: null }, createdAt: { gt: new Date(Date.now() - 20 * 60_000) } },
@@ -59,6 +66,7 @@ export class PaymentsService implements OnModuleInit {
     if (attempts >= 6) throw new HttpException('Too many payment attempts. Please wait a few minutes and try again.', HttpStatus.TOO_MANY_REQUESTS);
 
     const checkoutRequestId = await this.mpesa.stkPush(phone, amount, paper.unitCode, 'UniDesk paper');
+    this.lastStart = Date.now();
     const payment = await this.db.payment.create({ data: { userId, purpose: 'PAPER_DOWNLOAD', paperId, amount, phone, checkoutRequestId } });
     return { paymentId: payment.id, amount };
   }
@@ -83,6 +91,7 @@ export class PaymentsService implements OnModuleInit {
     if (attempts >= 6) throw new HttpException('Too many payment attempts. Please wait a few minutes and try again.', HttpStatus.TOO_MANY_REQUESTS);
 
     const checkoutRequestId = await this.mpesa.stkPush(phone, amount, 'UniDesk ad', 'UniDesk advert');
+    this.lastStart = Date.now();
     const payment = await this.db.payment.create({ data: { userId, purpose: 'MARKET_LISTING', listingId, amount, phone, checkoutRequestId } });
     return { paymentId: payment.id, amount };
   }
