@@ -137,13 +137,15 @@ export default function PapersView({ initial }: { initial: Page | null }) {
   const searching = !!q.trim();
   const seen = new Set<string>();
   const uniq = (l: Paper[]) => l.filter(p => (seen.has(p.id) ? false : (seen.add(p.id), true)));
-  // Priority: the student's timetable papers. The one paper they opened last sits on top only if it is not in their timetable,
-  // and drops below the timetable papers as soon as they open another one.
-  const mineAll = searching ? [] : mine;
-  const mineKeep = new Set(mineAll.map(p => p.id));
-  const lastOpened = searching ? [] : opened.slice(0, 1).filter(p => !mineKeep.has(p.id));
-  const topList = uniq(lastOpened);
-  const mineList = uniq(mineAll);
+  // With a timetable: the timetable papers come first, with the ones opened most recently at the top of that group. A paper opened last that is
+  // not in the timetable sits above them once, and drops below as soon as another paper is opened.
+  // Without a timetable: simply the most recently opened papers first.
+  const hasTimetable = !searching && mine.length > 0;
+  const openedRank = new Map(opened.map((p, i) => [p.id, i] as [string, number]));
+  const mineSorted = hasTimetable ? [...mine].sort((a, b) => (openedRank.get(a.id) ?? 99) - (openedRank.get(b.id) ?? 99)) : [];
+  const mineKeep = new Set(mineSorted.map(p => p.id));
+  const topList = uniq(hasTimetable ? opened.slice(0, 1).filter(p => !mineKeep.has(p.id)) : []);
+  const mineList = uniq(mineSorted);
   const recentList = searching ? [] : uniq([...opened, ...searched]);
   const recentIds = new Set(recentList.map(p => p.id));
   const mineIds = new Set(mineList.map(p => p.id));
