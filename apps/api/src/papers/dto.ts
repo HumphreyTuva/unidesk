@@ -32,6 +32,7 @@ export class UpdatePaperDto {
 
 export class AdminListQuery {
   @IsOptional() @IsString() @MaxLength(60) q?: string;
+  @IsOptional() @IsIn(['newest', 'downloads', 'views', 'paid', 'none']) sort?: 'newest' | 'downloads' | 'views' | 'paid' | 'none';
 }
 
 export class CreateRequestDto {

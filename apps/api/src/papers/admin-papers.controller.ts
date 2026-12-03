@@ -26,7 +26,7 @@ export class AdminPapersController {
 
   @Get('papers') @Roles('ADMIN')
   list(@Query() q: AdminListQuery) {
-    return this.papers.adminList(q.q);
+    return this.papers.adminList(q.q, q.sort);
   }
 
   @Put('papers/:id') @Roles('ADMIN')

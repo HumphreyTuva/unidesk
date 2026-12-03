@@ -8,7 +8,9 @@ import { useToast } from '@/lib/toast';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 import { makePages, makePreview } from '@/lib/pdfPreview';
 
-type Row = { id: string; unitCode: string; aliases?: string[]; title: string; year: number; sitting: string | null; school: string | null; published: boolean; pageCount: number; downloads: number; hasPreview: boolean };
+type Row = { id: string; unitCode: string; aliases?: string[]; title: string; year: number; sitting: string | null; school: string | null; published: boolean; pageCount: number; downloads: number; views: number; paidCount: number; earned: number; hasPreview: boolean };
+type Sort = 'newest' | 'downloads' | 'views' | 'paid' | 'none';
+const SORTS: { id: Sort; label: string }[] = [{ id: 'newest', label: 'Newest' }, { id: 'downloads', label: 'Most downloaded' }, { id: 'views', label: 'Most viewed' }, { id: 'paid', label: 'Most paid' }, { id: 'none', label: 'Never downloaded' }];
 
 const field = 'h-12 w-full rounded-2xl border-[1.5px] border-edge bg-field px-3.5 text-[15px] text-ink placeholder:text-faint';
 const btn = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-edge bg-card px-3 text-[13px] font-bold text-ink disabled:opacity-50';
@@ -18,6 +20,7 @@ export default function ManagePapers() {
   const toast = useToast();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState('');
+  const [sort, setSort] = useState<Sort>('newest');
   const [editing, setEditing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -26,8 +29,8 @@ export default function ManagePapers() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
-    api<Row[]>(`/admin/papers${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`).then(setRows).catch(e => toast.error(e.message));
-  }, [q, toast]);
+    api<Row[]>(`/admin/papers?sort=${sort}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`).then(setRows).catch(e => toast.error(e.message));
+  }, [q, sort, toast]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 250); return () => clearTimeout(t); }, [ok, load]);
 
   if (!ok) return null;
@@ -95,6 +98,10 @@ export default function ManagePapers() {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search a unit code or title" aria-label="Search papers" className={`${field} pl-10`} />
       </div>
 
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Sort papers">
+        {SORTS.map(o => <button key={o.id} type="button" onClick={() => setSort(o.id)} aria-pressed={sort === o.id} className={`h-9 rounded-full border-[1.5px] px-3.5 text-[13px] font-bold ${sort === o.id ? 'border-brand bg-brand text-white' : 'border-edge bg-card text-ink'}`}>{o.label}</button>)}
+      </div>
+
       <input ref={fileInput} type="file" accept="application/pdf" className="sr-only" onChange={e => {
         const f = e.target.files?.[0];
         const id = pickFor.current;
@@ -137,7 +144,8 @@ export default function ManagePapers() {
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       {!r.published && <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-[11px] font-bold text-amber-ink">Hidden</span>}
                       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${r.pageCount ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger'}`}>{r.pageCount ? `${r.pageCount} page${r.pageCount === 1 ? '' : 's'}` : 'No pages'}</span>
-                      <span className="text-[11px] text-muted">{r.downloads} download{r.downloads === 1 ? '' : 's'}</span>
+                      <span className="text-[11px] text-muted">{r.views} view{r.views === 1 ? '' : 's'} · {r.downloads} download{r.downloads === 1 ? '' : 's'}</span>
+                      {r.paidCount > 0 && <span className="text-[11px] font-bold text-ok">{r.paidCount} paid · KSh {r.earned.toLocaleString('en-KE')}</span>}
                     </div>
                   </div>
 

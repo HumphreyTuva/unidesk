@@ -82,6 +82,7 @@ export class PapersService {
 
   async detail(id: string, userId?: string) {
     const p = await this.published(id);
+    this.db.paper.update({ where: { id }, data: { views: { increment: 1 } } }).catch(() => {}); // never slows or breaks the page
     return { ...this.card(p), readablePages: await this.readablePages(p, userId) };
   }
 
@@ -213,12 +214,19 @@ export class PapersService {
   }
 
   // Everything in the library, hidden papers included, for the Manage papers screen.
-  async adminList(q?: string) {
+  async adminList(q?: string, sort: 'newest' | 'downloads' | 'views' | 'paid' | 'none' = 'newest') {
     const term = q?.trim();
     const where: any = { universityId: await this.uni.defaultId() };
     if (term) where.OR = [{ unitCode: { contains: normalizeUnitCode(term) } }, { aliases: { has: normalizeUnitCode(term) } }, { title: { contains: term, mode: 'insensitive' } }];
-    const rows = await this.db.paper.findMany({ where, orderBy: [{ createdAt: 'desc' }], take: 200 });
-    return rows.map(p => ({ id: p.id, unitCode: p.unitCode, aliases: p.aliases, title: p.title, year: p.year, sitting: p.sitting, school: p.school, published: p.published, pageCount: p.pageCount, downloads: p.downloads, hasPreview: !!p.previewKey, createdAt: p.createdAt }));
+    if (sort === 'none') where.downloads = 0;
+    // Paid downloads and what they earned, per paper (successful M-Pesa payments only).
+    const paidRows = await this.db.payment.groupBy({ by: ['paperId'], where: { purpose: 'PAPER_DOWNLOAD', status: 'SUCCESS', paperId: { not: null } }, _count: { _all: true }, _sum: { amount: true } });
+    const paid = new Map<string, { n: number; sum: number }>(paidRows.map((r: any) => [r.paperId as string, { n: r._count._all as number, sum: (r._sum.amount ?? 0) as number }] as [string, { n: number; sum: number }]));
+    const orderBy: any = sort === 'downloads' ? [{ downloads: 'desc' }, { createdAt: 'desc' }] : sort === 'views' ? [{ views: 'desc' }, { createdAt: 'desc' }] : [{ createdAt: 'desc' }];
+    const rows = await this.db.paper.findMany({ where, orderBy, take: sort === 'paid' ? 2000 : 200 });
+    const out = rows.map(p => ({ id: p.id, unitCode: p.unitCode, aliases: p.aliases, title: p.title, year: p.year, sitting: p.sitting, school: p.school, published: p.published, pageCount: p.pageCount, downloads: p.downloads, views: p.views, paidCount: paid.get(p.id)?.n ?? 0, earned: paid.get(p.id)?.sum ?? 0, hasPreview: !!p.previewKey, createdAt: p.createdAt }));
+    if (sort === 'paid') out.sort((a, b) => b.paidCount - a.paidCount || b.earned - a.earned);
+    return out.slice(0, 200);
   }
 
   async adminUpdate(id: string, dto: UpdatePaperDto) {

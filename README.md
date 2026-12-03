@@ -248,3 +248,6 @@ The timetable page also saves the student's final rows (with their own edits) in
 
 ## Keeping the database asleep (Neon free plan)
 Neon's free plan has 100 compute hours a month, and compute runs whenever the database is being asked something. The health check does not touch the database, and the M-Pesa payment sweep only runs for 20 minutes after a payment is started (plus once at start-up). Do not add timers that query the database every few seconds.
+
+## Manage papers filters
+Admin → Manage papers can be sorted by newest, most downloaded, most viewed, most paid, or never downloaded. Views are counted each time a student opens a paper's page (from the day this was added), downloads as before, and "paid" counts successful M-Pesa payments per paper. The migration `20261203120000_paper_views` adds the views column and runs on the next Render deploy.

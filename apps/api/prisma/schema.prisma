@@ -137,6 +137,7 @@ model Paper {
   pageCount    Int        @default(0) // page images (pages/<id>/<n>.jpg) so students can read the paper in the app
   published    Boolean    @default(true)
   downloads    Int        @default(0)
+  views        Int        @default(0) // times a student opened the paper's page
   createdAt    DateTime   @default(now())
 
   access   PaperAccess[]
