@@ -526,7 +526,11 @@ export default function Timetable() {
           </div>
         </Modal>
       )}
-      {draft && <EditDialog kind={kind} draft={draft} setDraft={setDraft} onSave={saveDraft} />}
+      {draft && <EditDialog kind={kind} draft={draft} setDraft={setDraft} onSave={saveDraft} onDelete={draft.isNew ? undefined : () => {
+        const d = draft;
+        setDraft(null);
+        setAsk({ title: `Remove ${d.code}?`, body: kind === 'class' ? `${d.code} will be taken off your timetable. You can bring it back with “Undo my changes”.` : `${d.code} will be taken off your exam list. You can bring it back with “Undo my changes”.`, label: 'Remove', run: () => del(d.id, d.code) });
+      }} />}
       {exporting && <ExportDialog days={exportDays} kind={kind} onClose={() => setExporting(false)} />}
     </main>
   );
@@ -537,10 +541,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 const inputCls = 'h-12 w-full rounded-xl border-[1.5px] border-edge bg-card px-3 text-[15px]';
 
-function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+// `side`: on wide screens it opens as a panel on the right (like the shopping bag on a shop site); on phones it is still a sheet from the bottom.
+function Modal({ title, onClose, children, wide, side }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; side?: boolean }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center print:hidden" role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`max-h-[92vh] w-full min-w-0 overflow-x-hidden overflow-y-auto rounded-t-3xl bg-card p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-3xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'}`}>
+    <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-black/50 print:hidden ${side ? 'sm:items-stretch sm:justify-end' : 'sm:items-center'}`} role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`max-h-[92vh] w-full min-w-0 overflow-x-hidden overflow-y-auto rounded-t-3xl bg-card p-5 pb-[calc(20px+env(safe-area-inset-bottom))] ${side ? 'side-in sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-3xl sm:border-l sm:border-line sm:p-6' : `sm:rounded-3xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'}`}`}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-extrabold">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full"><X size={20} aria-hidden /></button>
@@ -551,10 +556,10 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
   );
 }
 
-function EditDialog({ kind, draft, setDraft, onSave }: { kind: Kind; draft: Draft; setDraft: (d: Draft | null) => void; onSave: () => void }) {
+function EditDialog({ kind, draft, setDraft, onSave, onDelete }: { kind: Kind; draft: Draft; setDraft: (d: Draft | null) => void; onSave: () => void; onDelete?: () => void }) {
   const set = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
   return (
-    <Modal title={`${draft.isNew ? 'Add' : 'Edit'} ${kind === 'class' ? 'class' : 'exam'}`} onClose={() => setDraft(null)}>
+    <Modal side title={`${draft.isNew ? 'Add' : 'Edit'} ${kind === 'class' ? 'class' : 'exam'}`} onClose={() => setDraft(null)}>
       <form className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); onSave(); }}>
         <Field label="Unit code"><input className={`${inputCls} uppercase`} value={draft.code} onChange={e => set({ code: e.target.value })} autoCapitalize="characters" required /></Field>
         {kind === 'class' ? (
@@ -577,6 +582,7 @@ function EditDialog({ kind, draft, setDraft, onSave }: { kind: Kind; draft: Draf
         )}
         <p className="text-[12px] text-muted">Changes stay on this phone. The official timetable is not changed.</p>
         <button type="submit" className="h-[52px] rounded-2xl bg-brand text-base font-bold text-white">Save</button>
+        {onDelete && <button type="button" onClick={onDelete} className="flex h-[52px] items-center justify-center gap-2 rounded-2xl border-[1.5px] border-danger bg-card text-base font-bold text-danger"><Trash2 size={18} aria-hidden /> Delete from my timetable</button>}
       </form>
     </Modal>
   );
