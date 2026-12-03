@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import { useRequireAdmin } from '@/lib/useRequireAdmin';
 import { makePages, makePreview } from '@/lib/pdfPreview';
+import ChipRow from '@/components/ChipRow';
 
 type Row = { id: string; unitCode: string; aliases?: string[]; title: string; year: number; sitting: string | null; school: string | null; published: boolean; pageCount: number; downloads: number; views: number; paidCount: number; earned: number; hasPreview: boolean };
 type Sort = 'newest' | 'downloads' | 'views' | 'paid' | 'none';
@@ -98,9 +99,7 @@ export default function ManagePapers() {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search a unit code or title" aria-label="Search papers" className={`${field} pl-10`} />
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Sort papers">
-        {SORTS.map(o => <button key={o.id} type="button" onClick={() => setSort(o.id)} aria-pressed={sort === o.id} className={`h-9 rounded-full border-[1.5px] px-3.5 text-[13px] font-bold ${sort === o.id ? 'border-brand bg-brand text-white' : 'border-edge bg-card text-ink'}`}>{o.label}</button>)}
-      </div>
+      <div className="mt-3"><ChipRow label="Sort papers" value={sort} options={SORTS} onChange={setSort} /></div>
 
       <input ref={fileInput} type="file" accept="application/pdf" className="sr-only" onChange={e => {
         const f = e.target.files?.[0];

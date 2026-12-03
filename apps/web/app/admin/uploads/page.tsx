@@ -1,4 +1,5 @@
 'use client';
+import ChipRow from '@/components/ChipRow';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, Check, ExternalLink, Loader2 } from 'lucide-react';
@@ -150,17 +151,12 @@ export default function SharedPapers() {
   useEffect(() => { if (ok) { setRows(null); load(); } }, [ok, load]);
   if (!ok) return null;
 
-  const chip = (on: boolean) => `h-10 rounded-full border-[1.5px] px-4 text-[14px] font-bold ${on ? 'border-brand bg-brand text-white' : 'border-edge bg-card'}`;
   return (
     <main className="wide px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-8">
       <Link href="/admin" aria-label="Back to admin" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full"><ArrowLeft size={24} aria-hidden /></Link>
       <h1 className="mt-2 text-2xl font-extrabold">Shared papers</h1>
       <p className="mt-1 text-sm text-muted">Papers students send in. Nothing is public until you approve it. Approving makes the paper, closes any requests for it and thanks the student with free downloads.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={chip(tab === 'PENDING')} onClick={() => setTab('PENDING')}>Waiting</button>
-        <button type="button" className={chip(tab === 'APPROVED')} onClick={() => setTab('APPROVED')}>Added</button>
-        <button type="button" className={chip(tab === 'REJECTED')} onClick={() => setTab('REJECTED')}>Not added</button>
-      </div>
+      <div className="mt-4"><ChipRow label="Show" value={tab} onChange={setTab} options={[{ id: 'PENDING', label: 'Waiting' }, { id: 'APPROVED', label: 'Added' }, { id: 'REJECTED', label: 'Not added' }]} /></div>
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">{error}</p>}
       {rows === null && <div className="flex justify-center py-8 text-brand-ink"><Loader2 className="animate-spin" aria-label="Loading" /></div>}
       {rows?.length === 0 && !error && <p className="mt-4 rounded-[18px] border-[1.5px] border-dashed border-edge bg-card p-6 text-center text-[15px] text-muted">{tab === 'PENDING' ? 'Nothing waiting. All caught up.' : 'Nothing here yet.'}</p>}

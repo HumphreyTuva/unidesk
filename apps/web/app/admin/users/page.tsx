@@ -1,4 +1,5 @@
 'use client';
+import ChipRow from '@/components/ChipRow';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Ban, Loader2, RotateCcw, Search } from 'lucide-react';
@@ -60,7 +61,6 @@ export default function Users() {
   };
 
   const max = Math.max(1, ...(sum?.byDay.map(d => d.count) ?? [1]));
-  const chip = (on: boolean) => `h-10 rounded-full border-[1.5px] px-4 text-[14px] font-bold ${on ? 'border-brand bg-brand text-white' : 'border-edge bg-card'}`;
 
   return (
     <main className="wide px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-10">
@@ -96,15 +96,10 @@ export default function Users() {
         <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, email or username" className="h-[52px] w-full rounded-2xl border-[1.5px] border-edge bg-card pl-11 pr-4 text-[15px]" />
       </label>
-      <div className="mt-3 flex gap-2">
-        {(['all', 'paid', 'staff', 'blocked'] as Filter[]).map(f => <button key={f} type="button" className={chip(filter === f)} onClick={() => setFilter(f)}>{f === 'all' ? 'All' : f === 'paid' ? 'Paid' : f === 'staff' ? 'Staff' : 'Blocked'}</button>)}
+      <div className="mt-3 flex flex-col gap-2">
+        <ChipRow label="Show" value={filter} onChange={setFilter} options={[{ id: 'all', label: 'All' }, { id: 'paid', label: 'Paid' }, { id: 'staff', label: 'Staff' }, { id: 'blocked', label: 'Blocked' }]} />
+        <ChipRow label="Sort users" value={sort} onChange={setSort} options={[{ id: 'new', label: 'Newest' }, { id: 'downloads', label: 'Most downloads' }, { id: 'requests', label: 'Most requests' }, { id: 'paid', label: 'Highest amount paid' }, { id: 'invites', label: 'Most friends invited' }]} />
       </div>
-      <label className="mt-3 flex items-center gap-3">
-        <span className="shrink-0 text-[13px] font-bold text-muted">Sort by</span>
-        <select value={sort} onChange={e => setSort(e.target.value as Sort)} className="h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-edge bg-card px-3 text-[15px] font-semibold">
-          <option value="new">Newest</option><option value="downloads">Most downloads</option><option value="requests">Most requests</option><option value="paid">Highest amount paid</option><option value="invites">Most friends invited</option>
-        </select>
-      </label>
       {sort === 'paid' && <p className="mt-1.5 text-[12px] text-muted">This order lists only students who have paid.</p>}
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">{error}</p>}

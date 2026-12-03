@@ -1,4 +1,5 @@
 'use client';
+import ChipRow from '@/components/ChipRow';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Upload, X } from 'lucide-react';
@@ -55,15 +56,10 @@ export default function Requests() {
       <h1 className="mt-2 text-2xl font-extrabold">Paper requests</h1>
       <p className="mt-1 text-sm text-muted">Uploading the paper closes its requests.</p>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-4 flex flex-col gap-3">
         <input value={find} onChange={e => setFind(e.target.value)} placeholder="Find a unit code" autoCapitalize="characters" className="h-12 w-full rounded-2xl border-[1.5px] border-edge bg-card px-4 text-[15px] sm:flex-1" />
-        <label className="flex items-center gap-3 sm:w-72">
-          <span className="shrink-0 text-[13px] font-bold text-muted">Sort by</span>
-          <select value={sort} onChange={e => setSort(e.target.value as Sort)} className="h-12 min-w-0 flex-1 rounded-2xl border-[1.5px] border-edge bg-card px-3 text-[15px] font-semibold">
-            <option value="most">Most requested</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option>
-          </select>
-        </label>
       </div>
+      <div className="mt-3"><ChipRow label="Sort requests" value={sort} onChange={setSort} options={[{ id: 'most', label: 'Most requested' }, { id: 'newest', label: 'Newest first' }, { id: 'oldest', label: 'Oldest first' }]} /></div>
       {sort === 'oldest' && <p className="mt-1.5 text-[12px] text-muted">Oldest first uses the date of each unit’s first request, so the ones waiting longest come first.</p>}
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">{error}</p>}
