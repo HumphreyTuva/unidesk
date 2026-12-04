@@ -34,7 +34,7 @@ export default function ProcedureTabs({ p }: { p: Procedure }) {
           </ol>
           {p.notes?.map((n, i) => <p key={i} className="mt-3 rounded-xl bg-amber-soft px-3.5 py-3 text-[14px] font-medium leading-relaxed text-amber-ink lg:max-w-[820px]">{n}</p>)}
           {p.link && (
-            <a href={p.link.href} target="_blank" rel="noopener noreferrer" className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand font-bold text-white lg:max-w-[820px]">
+            <a href={p.link.href} {...(p.link.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand font-bold text-white lg:max-w-[820px]">
               <ExternalLink size={18} aria-hidden /> {p.link.label}
             </a>
           )}

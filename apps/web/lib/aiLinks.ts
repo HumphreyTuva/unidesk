@@ -4,6 +4,7 @@ export type AiLink = { label: string; href: string };
 const RULES: { test: RegExp; link: AiLink }[] = [
   { test: /timetable|ratiba|lecture|\bclass(es)?\b|\bexam time|clash|\bdarasa/i, link: { label: 'Open my timetable', href: '/guide/timetable' } },
   { test: /call[- ]?off|defer|semester off|ahirisha/i, link: { label: 'Call off a semester', href: '/guide/call-off' } },
+  { test: /attachment|internship|practicum|industrial/i, link: { label: 'Get an attachment letter', href: '/guide/procedures/attachment-letter' } },
   { test: /graduat/i, link: { label: 'Apply for graduation', href: '/guide/procedures/graduation' } },
   { test: /late (unit )?registration|register (my )?units late/i, link: { label: 'Late unit registration', href: '/guide/procedures/late-unit-registration' } },
   { test: /unit registration|register (my |your )?units|register units/i, link: { label: 'Register your units', href: '/guide/procedures/unit-registration' } },

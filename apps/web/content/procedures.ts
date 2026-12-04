@@ -244,6 +244,24 @@ export const PROCEDURES: Procedure[] = [
     notes: ['Verify first before you apply for remarking.'],
     keywords: ['missing marks', 'missing mark', 'e grade', 'marks missing', 'cat marks', 'wrong grade'],
   },
+  {
+    id: 'attachment-letter',
+    title: 'Industrial attachment letter',
+    sub: 'Ask Career Development for your letter by email',
+    question: 'How do I get an industrial attachment letter from Kenyatta University?',
+    summary: 'Email the Director, Career Development and Mentoring Programmes (careers@ku.ac.ke) from your student email with your name, registration number, course and a clear photo of your student ID. They reply with a letter addressed “To whom it may concern” that you attach to your attachment applications.',
+    steps: [
+      { title: 'Use your student email', body: 'Write from your KU student email, the one that ends in @students.ku.ac.ke, so the office can see it is really you.' },
+      { title: 'Write to the right office', body: 'Send the email to careers@ku.ac.ke, the Director, Career Development and Mentoring Programmes. Use ATTACHMENT LETTER as the subject.' },
+      { title: 'Put your details in the email', body: 'Write your name, your registration number (for example I163/1234/2022), your course, and your gender, each on its own line.' },
+      { title: 'Attach your student ID', body: 'Attach a clear photo or scan of the front of your student ID card. Make sure the name, registration number and course can be read.' },
+      { title: 'Send it and wait for the reply', body: 'The office replies to your email with the letter as a PDF. It confirms that you are a student and that attachment is part of your programme, and recommends you to the firm.' },
+      { title: 'Use the letter when you apply', body: 'Attach the letter to your attachment applications or hand it to the organisation. Keep a copy.' },
+    ],
+    notes: ['Ask for the letter well before the attachment period, because the office also answers other students. The email format and how long it takes can change, so if you do not get a reply, follow up with the office.', 'The letter is general (“to whom it may concern”). Ask the organisation what else they need, such as an application letter or your CV.'],
+    link: { href: 'mailto:careers@ku.ac.ke?subject=ATTACHMENT%20LETTER', label: 'Email Career Development' },
+    keywords: ['attachment', 'industrial attachment', 'attachment letter', 'internship', 'internship letter', 'practicum', 'career development', 'careers office', 'letter for attachment', 'placement'],
+  },
 ];
 
 export const procedure = (id: string) => PROCEDURES.find(p => p.id === id);
