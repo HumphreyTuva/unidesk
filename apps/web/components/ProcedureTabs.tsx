@@ -2,18 +2,21 @@
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import LetterForm from '@/components/LetterForm';
+import AttachmentEmail from '@/components/AttachmentEmail';
 import type { Procedure } from '@/content/procedures';
 
 // The steps (server-rendered, so search engines read them) and, for procedures that need a letter, a "My letter" tab.
 export default function ProcedureTabs({ p }: { p: Procedure }) {
   const [tab, setTab] = useState<'steps' | 'letter'>('steps');
-  const hasLetter = !!p.letterKind;
+  const hasEmail = p.id === 'attachment-letter';
+  const hasLetter = !!p.letterKind || hasEmail;
+  const tabName = hasEmail ? 'My email' : 'My letter';
 
   return (
     <>
       {hasLetter && (
         <div role="tablist" aria-label={p.title} className="mt-4 grid grid-cols-2 rounded-2xl bg-card p-1 print:hidden lg:max-w-[820px]">
-          {([['steps', 'Steps'], ['letter', 'My letter']] as const).map(([k, label]) => (
+          {([['steps', 'Steps'], ['letter', tabName]] as const).map(([k, label]) => (
             <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-10 rounded-xl text-sm font-bold ${tab === k ? 'bg-brand text-white' : 'text-muted'}`}>{label}</button>
           ))}
         </div>
@@ -38,11 +41,12 @@ export default function ProcedureTabs({ p }: { p: Procedure }) {
               <ExternalLink size={18} aria-hidden /> {p.link.label}
             </a>
           )}
-          {hasLetter && <button type="button" onClick={() => setTab('letter')} className="mt-4 h-[54px] w-full rounded-2xl bg-amber text-[15px] font-extrabold text-navy-900 lg:max-w-[820px]">Make my letter</button>}
+          {hasLetter && <button type="button" onClick={() => setTab('letter')} className="mt-4 h-[54px] w-full rounded-2xl bg-amber text-[15px] font-extrabold text-navy-900 lg:max-w-[820px]">{hasEmail ? 'Write my email' : 'Make my letter'}</button>}
         </div>
       )}
 
-      {tab === 'letter' && p.letterKind && <div className="lg:max-w-[820px]"><LetterForm kind={p.letterKind} /></div>}
+      {tab === 'letter' && hasEmail && <div className="lg:max-w-[820px]"><AttachmentEmail /></div>}
+      {tab === 'letter' && !hasEmail && p.letterKind && <div className="lg:max-w-[820px]"><LetterForm kind={p.letterKind} /></div>}
     </>
   );
 }
