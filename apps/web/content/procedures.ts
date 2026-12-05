@@ -247,19 +247,15 @@ export const PROCEDURES: Procedure[] = [
   {
     id: 'attachment-letter',
     title: 'Industrial attachment letter',
-    sub: 'Ask Career Development for your letter by email',
+    sub: 'A short email to Career Development',
     question: 'How do I get an industrial attachment letter from Kenyatta University?',
-    summary: 'Email the Director, Career Development and Mentoring Programmes (careers@ku.ac.ke) from your student email with your name, registration number, course and a clear photo of your student ID. They reply with a letter addressed “To whom it may concern” that you attach to your attachment applications.',
+    summary: 'Send a short email to careers@ku.ac.ke from your KU student email with your name, registration number, course, gender and a photo of your student ID. The letter comes back by email, usually within 2 days (allow up to 72 hours).',
     steps: [
-      { title: 'Use your student email', body: 'Send the email from your KU student email, the one that ends in @students.ku.ac.ke, so the office can see it is really you. In UniDesk, open the “My email” tab and fill in your details, and we write the email for you.' },
-      { title: 'Write to the right office', body: 'Send the email to careers@ku.ac.ke, the Director, Career Development and Mentoring Programmes. Use ATTACHMENT LETTER as the subject.' },
-      { title: 'Put your details in the email', body: 'Write your name, your registration number (for example I163/1234/2022), your course, and your gender, each on its own line.' },
-      { title: 'Attach your student ID', body: 'Attach a clear photo or scan of the front of your student ID card. Make sure the name, registration number and course can be read.' },
-      { title: 'Send it and wait for the reply', body: 'The office replies to your email with the letter as a PDF. It confirms that you are a student and that attachment is part of your programme, and recommends you to the firm.' },
-      { title: 'Use the letter when you apply', body: 'Attach the letter to your attachment applications or hand it to the organisation. Keep a copy.' },
+      { title: 'Write the email', body: 'From your KU student email (@students.ku.ac.ke) to careers@ku.ac.ke, with the subject ATTACHMENT LETTER. Put your name, registration number, course and gender. In UniDesk, open the “My email” tab and we write it for you.' },
+      { title: 'Attach your student ID', body: 'Add a clear photo of the front of your student ID, then send.' },
+      { title: 'Wait for the letter', body: 'It arrives by email, usually within 2 days. Allow up to 72 hours.' },
     ],
-    notes: ['Ask for the letter well before the attachment period, because the office also answers other students. The email format and how long it takes can change, so if you do not get a reply, follow up with the office.', 'The letter is general (“to whom it may concern”). Ask the organisation what else they need, such as an application letter or your CV.'],
-        keywords: ['attachment', 'industrial attachment', 'attachment letter', 'internship', 'internship letter', 'practicum', 'career development', 'careers office', 'letter for attachment', 'placement'],
+    keywords: ['attachment', 'industrial attachment', 'attachment letter', 'internship', 'internship letter', 'practicum', 'career development', 'careers office', 'letter for attachment', 'placement'],
   },
 ];
 
