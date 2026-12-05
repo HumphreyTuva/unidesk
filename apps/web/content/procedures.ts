@@ -1,7 +1,7 @@
 // Step-by-step student procedures at Kenyatta University, from information shared by students and the owner.
 // Offices, rooms and fees can change, so every page tells students to confirm with the office.
 // Run `npm run sync:content` after editing: the AI assistant uses a copy of this file.
-export type ProcStep = { title: string; body: string };
+export type ProcStep = { title: string; body: string; list?: string[] }; // `list` shows as a block of short lines under the text
 export type Procedure = {
   id: string;
   title: string; // short, for lists
@@ -251,7 +251,7 @@ export const PROCEDURES: Procedure[] = [
     question: 'How do I get an industrial attachment letter from Kenyatta University?',
     summary: 'Send a short email to careers@ku.ac.ke from your KU student email with your name, registration number, course, gender and a photo of your student ID. The letter comes back by email, usually within 2 days (allow up to 72 hours).',
     steps: [
-      { title: 'Write the email', body: 'From your KU student email (@students.ku.ac.ke) to careers@ku.ac.ke, with the subject ATTACHMENT LETTER. Put your name, registration number, course and gender. In UniDesk, open the “My email” tab and we write it for you.' },
+      { title: 'Write the email', body: 'Send it from your KU student email (@students.ku.ac.ke). In UniDesk, open the “My email” tab and we write it for you.', list: ['To: careers@ku.ac.ke', 'Subject: ATTACHMENT LETTER', 'Name', 'Registration number', 'Course', 'Gender'] },
       { title: 'Attach your student ID', body: 'Add a clear photo of the front of your student ID, then send.' },
       { title: 'Wait for the letter', body: 'It arrives by email, usually within 2 days. Allow up to 72 hours.' },
     ],

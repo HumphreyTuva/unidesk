@@ -31,6 +31,7 @@ export default function ProcedureTabs({ p }: { p: Procedure }) {
                 <span className="min-w-0">
                   <span className="block text-[15px] font-bold">{s.title}</span>
                   <span className="mt-0.5 block text-[14px] leading-relaxed text-muted">{s.body}</span>
+                  {s.list && <span className="mt-2 flex flex-col gap-1 rounded-xl bg-field px-3.5 py-2.5 text-[14px] font-semibold text-ink">{s.list.map(l => <span key={l}>{l}</span>)}</span>}
                 </span>
               </li>
             ))}

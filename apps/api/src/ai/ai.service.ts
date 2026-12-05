@@ -17,7 +17,7 @@ const KNOWLEDGE = [
   'The app has a form (Guide > Call off a semester > My letter) that writes the letter in the required format.',
   '',
   'OTHER STUDENT PROCEDURES (each has a page in Guide > Student procedures with the full steps):',
-  ...PROCEDURES.flatMap(p => ['', `${p.title.toUpperCase()}: ${p.summary}`, ...p.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.body}`), ...(p.notes ?? []).map(n => `Note: ${n}`)]),
+  ...PROCEDURES.flatMap(p => ['', `${p.title.toUpperCase()}: ${p.summary}`, ...p.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.body}${s.list ? ' Include: ' + s.list.join('; ') + '.' : ''}`), ...(p.notes ?? []).map(n => `Note: ${n}`)]),
 ].join('\n');
 
 const SYSTEM = `You are UniDesk Assistant, the helper inside UniDesk, a student help app for Kenyatta University (KU) in Kenya.
